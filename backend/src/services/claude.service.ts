@@ -67,13 +67,15 @@ export async function translateWithCulturalContext(
   spanishText: string,
 ): Promise<Pick<TranslationResult, 'translation' | 'culturalNotes'>> {
   const client = getAnthropicClient();
+  const model = 'claude-sonnet-4-6';
 
   try {
+    console.log(`[claude] translating (${spanishText.length} chars) with model ${model}…`);
     const message = await client.messages.create({
       // Sonnet 4.6 — best balance of quality and latency for short, conversational
       // translations. Swap to 'claude-opus-4-8' for maximum nuance on hard idioms,
       // or 'claude-haiku-4-5-20251001' to cut cost/latency on simple phrases.
-      model: 'claude-sonnet-4-6',
+      model,
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
       messages: [
@@ -83,6 +85,7 @@ export async function translateWithCulturalContext(
         },
       ],
     });
+    console.log('[claude] translation received');
 
     const textBlock = message.content.find((block) => block.type === 'text');
     if (!textBlock || textBlock.type !== 'text') {
@@ -98,6 +101,15 @@ export async function translateWithCulturalContext(
     if (error instanceof AppError) throw error;
 
     if (error instanceof Anthropic.APIError) {
+      // Log the FULL underlying error so the real cause is never hidden: HTTP
+      // status, the SDK message, and the raw error body the API returned.
+      console.error(
+        '[claude] API error:',
+        'status=', error.status,
+        'message=', error.message,
+        'body=', JSON.stringify((error as { error?: unknown }).error ?? null),
+      );
+
       if (error.status === 401) {
         throw new AppError(
           'Translation service is temporarily unavailable.',
@@ -112,7 +124,16 @@ export async function translateWithCulturalContext(
           'CLAUDE_RATE_LIMIT',
         );
       }
-      console.error('Claude API error:', error.status, error.message);
+      // Out-of-credits / billing shows up as a 400 invalid_request_error whose
+      // message mentions "credit balance". Surface it as a distinct, actionable
+      // case instead of a vague generic error.
+      if (error.status === 400 && /credit balance|billing/i.test(error.message)) {
+        throw new AppError(
+          'Translation is unavailable: the Anthropic account is out of credits. Add credits in the Anthropic Console.',
+          402,
+          'CLAUDE_INSUFFICIENT_CREDITS',
+        );
+      }
       throw new AppError(
         'Could not translate your recording. Please try again.',
         502,
@@ -120,7 +141,7 @@ export async function translateWithCulturalContext(
       );
     }
 
-    console.error('Unexpected Claude error:', error);
+    console.error('[claude] Unexpected error:', error);
     throw new AppError(
       'Could not translate your recording. Please try again.',
       502,

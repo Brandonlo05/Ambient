@@ -1,4 +1,4 @@
-# Voz — Spanish to English Translation
+# Ambient — Spanish to English Translation
 
 A premium real-time translation app with cultural and slang awareness. Speak Spanish, get natural English — idioms, regional expressions, and tone included.
 

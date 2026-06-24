@@ -5,20 +5,38 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-surface text-ink font-sans antialiased;
     min-height: 100dvh;
+    font-size: 18px;
+    line-height: 1.55;
   }
 
   ::selection {
-    @apply bg-accent/30 text-ink;
+    @apply bg-accent/20 text-ink;
   }
 }
 
 @layer utilities {
   .safe-bottom {
-    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    padding-bottom: max(1.75rem, env(safe-area-inset-bottom));
+  }
+
+  .safe-top {
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

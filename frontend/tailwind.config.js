@@ -4,45 +4,68 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
-        display: ['"Fraunces"', 'Georgia', 'serif'],
+        sans: ['"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
+        display: ['"Literata"', 'Georgia', 'serif'],
       },
       colors: {
         surface: {
-          DEFAULT: '#0f0f12',
-          raised: '#18181f',
-          overlay: '#22222c',
+          DEFAULT: '#faf6f0',
+          raised: '#ffffff',
+          sunken: '#f0ebe3',
         },
         accent: {
-          DEFAULT: '#e8a87c',
-          muted: '#c4895f',
-          glow: 'rgba(232, 168, 124, 0.35)',
+          DEFAULT: '#b85c38',
+          soft: '#d4845f',
+          muted: '#9a4a2c',
+          glow: 'rgba(184, 92, 56, 0.22)',
+        },
+        listen: {
+          DEFAULT: '#c45c4a',
+          soft: '#e8a99e',
+          glow: 'rgba(196, 92, 74, 0.25)',
         },
         ink: {
-          DEFAULT: '#f4f2ef',
-          muted: '#a8a5a0',
-          faint: '#6b6863',
+          DEFAULT: '#2a2218',
+          muted: '#5c5248',
+          faint: '#8a8076',
+        },
+        success: {
+          DEFAULT: '#3d6b52',
+          soft: '#e8f2ec',
         },
       },
+      boxShadow: {
+        card: '0 2px 16px rgba(42, 34, 24, 0.06), 0 1px 3px rgba(42, 34, 24, 0.04)',
+        button: '0 4px 24px rgba(184, 92, 56, 0.28), 0 2px 8px rgba(42, 34, 24, 0.08)',
+        'button-listen': '0 4px 28px rgba(196, 92, 74, 0.32), 0 2px 8px rgba(42, 34, 24, 0.08)',
+      },
       animation: {
-        'pulse-ring': 'pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'fade-in': 'fade-in 0.5s ease-out forwards',
-        'fade-in-up': 'fade-in-up 0.6s ease-out forwards',
-        'spin-slow': 'spin 1.2s linear infinite',
+        'pulse-ring': 'pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
+        'fade-in': 'fade-in 0.45s ease-out forwards',
+        'fade-in-up': 'fade-in-up 0.55s ease-out forwards',
+        'spin-gentle': 'spin 1.4s linear infinite',
       },
       keyframes: {
         'pulse-ring': {
-          '0%, 100%': { transform: 'scale(1)', opacity: '0.6' },
-          '50%': { transform: 'scale(1.12)', opacity: '0.15' },
+          '0%, 100%': { transform: 'scale(1)', opacity: '0.55' },
+          '50%': { transform: 'scale(1.14)', opacity: '0.12' },
+        },
+        'pulse-soft': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.72' },
         },
         'fade-in': {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
         'fade-in-up': {
-          from: { opacity: '0', transform: 'translateY(12px)' },
+          from: { opacity: '0', transform: 'translateY(16px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+      },
+      transitionTimingFunction: {
+        gentle: 'cubic-bezier(0.4, 0, 0.2, 1)',
       },
     },
   },

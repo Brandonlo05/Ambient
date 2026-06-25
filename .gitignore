@@ -2,3 +2,7 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# Test/preview artifacts
+.playwright-mcp/
+ambient-*.png

@@ -1,176 +1,87 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { translateAudio, ApiClientError } from './api/client';
-import { useAudioRecorder } from './hooks/useAudioRecorder';
-import { RecordButton } from './components/RecordButton';
-import { ResultCard } from './components/ResultCard';
-import { CulturalNote } from './components/CulturalNote';
-import { LoadingState } from './components/LoadingState';
-import { ErrorBanner } from './components/ErrorBanner';
-import { StatusGuide } from './components/StatusGuide';
-import { StatusMessage } from './components/StatusMessage';
-import type { AppState, TranslationResult } from './types/api.types';
+import { useMemo, useState } from 'react';
+import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i18n';
+import { LanguageToggle } from './components/LanguageToggle';
+import { ServiceCards } from './components/ServiceCards';
+import { PhoneCallMode } from './components/PhoneCallMode';
 
-function App() {
-  const {
-    isRecording,
-    startRecording,
-    stopRecording,
-    error: micError,
-    clearError: clearMicError,
-  } = useAudioRecorder();
+/** Provides the active language + a bound `t()` to the whole tree. */
+function I18nProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLang] = useState<Lang>('en');
+  const value = useMemo(
+    () => ({ lang, setLang, t: (key: UIKey) => translate(key, lang) }),
+    [lang],
+  );
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
 
-  const [appState, setAppState] = useState<AppState>('idle');
-  const [result, setResult] = useState<TranslationResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const resultsRef = useRef<HTMLDivElement>(null);
-  const displayError = error ?? micError;
-
-  useEffect(() => {
-    if (micError && appState === 'recording') {
-      setAppState('error');
-    }
-  }, [micError, appState]);
-
-  const handleToggle = useCallback(async () => {
-    if (appState === 'processing') return;
-
-    if (!isRecording) {
-      setError(null);
-      setResult(null);
-      setAppState('recording');
-      await startRecording();
-      return;
-    }
-
-    setAppState('processing');
-    const blob = await stopRecording();
-
-    if (!blob) {
-      setAppState('error');
-      setError('We didn\'t hear anything. Please try speaking a little louder.');
-      return;
-    }
-
-    try {
-      const response = await translateAudio(blob);
-      setResult(response);
-      setAppState('success');
-    } catch (err) {
-      setAppState('error');
-      if (err instanceof ApiClientError) {
-        setError(err.message);
-      } else {
-        setError('We couldn\'t connect right now. Please check your internet and try again.');
-      }
-    }
-  }, [appState, isRecording, startRecording, stopRecording]);
-
-  useEffect(() => {
-    if (appState === 'success' && resultsRef.current) {
-      const timer = setTimeout(() => {
-        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 350);
-      return () => clearTimeout(timer);
-    }
-  }, [appState, result]);
-
-  const showResults = appState === 'success' && result;
-  const effectiveState: AppState = displayError && appState !== 'processing' ? 'error' : appState;
+function Screen() {
+  const { t } = useI18n();
+  const [callOpen, setCallOpen] = useState(false);
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden">
-      <div
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(184,92,56,0.07)_0%,_transparent_55%)]"
-        aria-hidden="true"
-      />
-
-      <main className="relative mx-auto flex min-h-dvh max-w-lg flex-col px-5 pb-10 pt-6 safe-bottom safe-top sm:px-7 sm:pt-10">
-        <header className="mb-8 text-center sm:mb-10">
-          <h1 className="font-display text-[2rem] font-semibold tracking-tight text-ink sm:text-4xl">
-            Voz
-          </h1>
-          <p className="mx-auto mt-3 max-w-xs text-base leading-relaxed text-ink-muted sm:max-w-sm sm:text-lg">
-            Speak in Spanish. Read it in clear, natural English.
-          </p>
+    <div className="relative min-h-dvh">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 safe-top safe-bottom sm:px-6">
+        {/* Header: brand + language toggle */}
+        <header className="flex items-center justify-between pt-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-obsidian-raised shadow-glow">
+              <span className="font-display text-lg font-semibold text-accent-soft">A</span>
+            </span>
+            <span className="font-display text-xl font-semibold tracking-tight text-ink">Ambient</span>
+          </div>
+          <LanguageToggle />
         </header>
 
-        <div className="mb-8 sm:mb-10">
-          <StatusGuide state={effectiveState} />
-        </div>
+        <p className="mt-2 text-sm text-ink-faint">{t('brandTagline')}</p>
 
-        <section
-          className="flex flex-1 flex-col"
-          aria-label="Voice translator"
-        >
-          {displayError && appState !== 'processing' && (
-            <div className="mb-8 w-full">
-              <ErrorBanner
-                message={displayError}
-                onDismiss={() => {
-                  setError(null);
-                  clearMicError();
-                  if (appState === 'error') setAppState('idle');
-                }}
-              />
-            </div>
-          )}
-
-          <div
-            className={`
-              flex flex-col items-center transition-all duration-500 ease-gentle
-              ${showResults ? 'py-4' : 'flex-1 justify-center py-8 sm:py-10'}
-            `}
-          >
-            <div className="mb-10 w-full sm:mb-12">
-              <StatusMessage state={effectiveState} />
-            </div>
-
-            <RecordButton
-              isRecording={isRecording}
-              isProcessing={appState === 'processing'}
-              onToggle={handleToggle}
-            />
-
-            {appState === 'processing' && (
-              <div className="mt-10 w-full max-w-sm">
-                <LoadingState />
-              </div>
-            )}
-          </div>
-
-          {showResults && (
+        {/* Phone Call Mode hero */}
+        <section className="mt-7">
+          <div className="relative overflow-hidden rounded-3xl border-hairline bg-obsidian-raised p-6 shadow-glow">
             <div
-              ref={resultsRef}
-              className="w-full space-y-5 pb-6"
-              aria-label="Your translation results"
+              className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/10 blur-2xl"
+              aria-hidden="true"
+            />
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{t('callTitle')}</p>
+            <p className="mt-2 font-display text-2xl font-medium leading-snug text-ink">{t('callPitch')}</p>
+            <button
+              type="button"
+              onClick={() => setCallOpen(true)}
+              className="
+                mt-5 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-accent
+                text-base font-semibold text-obsidian shadow-button transition-all duration-200 ease-gentle
+                hover:bg-accent-soft active:scale-[0.98]
+                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+              "
             >
-              <ResultCard
-                label="What you said (Spanish)"
-                content={result.transcription}
-                variant="source"
-                delay={0}
-              />
-              <ResultCard
-                label="In English"
-                content={result.translation}
-                variant="translation"
-                delay={120}
-              />
-              {result.culturalNotes && (
-                <CulturalNote note={result.culturalNotes} />
-              )}
-            </div>
-          )}
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z" />
+                <path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.08A7 7 0 0 0 19 11Z" />
+              </svg>
+              {t('callStart')}
+            </button>
+          </div>
         </section>
 
+        {/* Service cards */}
+        <div className="mt-8">
+          <ServiceCards />
+        </div>
+
         <footer className="mt-auto pt-8 text-center">
-          <p className="text-sm text-ink-faint sm:text-base">
-            Your voice stays private. Nothing is saved.
-          </p>
+          <p className="text-xs leading-relaxed text-ink-faint">{t('privacy')}</p>
         </footer>
       </main>
+
+      <PhoneCallMode open={callOpen} onClose={() => setCallOpen(false)} />
     </div>
+  );
+}
+
+function App() {
+  return (
+    <I18nProvider>
+      <Screen />
+    </I18nProvider>
   );
 }
 

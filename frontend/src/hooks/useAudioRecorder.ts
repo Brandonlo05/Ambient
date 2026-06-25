@@ -4,6 +4,8 @@ interface UseAudioRecorderReturn {
   isRecording: boolean;
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<Blob | null>;
+  /** Live mic MediaStream while recording (for a real Web Audio waveform), else null. */
+  getStream: () => MediaStream | null;
   error: string | null;
   clearError: () => void;
 }
@@ -110,10 +112,13 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
 
   const clearError = useCallback(() => setError(null), []);
 
+  const getStream = useCallback(() => streamRef.current, []);
+
   return {
     isRecording,
     startRecording,
     stopRecording,
+    getStream,
     error,
     clearError,
   };

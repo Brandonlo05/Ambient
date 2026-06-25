@@ -9,14 +9,19 @@
   }
 
   body {
-    @apply bg-surface text-ink font-sans antialiased;
+    @apply bg-obsidian text-ink font-sans antialiased;
     min-height: 100dvh;
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.55;
+    /* Obsidian depth: a faint warm-gold aura top and bottom */
+    background-image:
+      radial-gradient(ellipse 90% 50% at 50% -10%, rgba(203, 165, 106, 0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 70% 40% at 50% 110%, rgba(203, 165, 106, 0.05) 0%, transparent 60%);
+    background-attachment: fixed;
   }
 
   ::selection {
-    @apply bg-accent/20 text-ink;
+    @apply bg-accent/25 text-ink;
   }
 }
 
@@ -27,6 +32,11 @@
 
   .safe-top {
     padding-top: max(1.25rem, env(safe-area-inset-top));
+  }
+
+  /* Hairline obsidian border */
+  .border-hairline {
+    border: 1px solid theme('colors.obsidian.hairline');
   }
 }
 

@@ -1,23 +1,34 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
-import type { TranslationResult } from '../types/api.types.js';
+import { LANG_NAMES, type LangCode, type TranslationResult } from '../types/api.types.js';
 
-const SYSTEM_PROMPT = `You are an expert Spanish-to-English translator with deep cultural fluency across Latin America and Spain. Your job is to translate spoken Spanish into natural, culturally-aware English.
+/**
+ * Builds the cultural-translation system prompt for a given language pair. The
+ * intent is identical to the original Spanish→English prompt — capture slang,
+ * idioms, tone, and add a brief cultural note — just generalized to any
+ * source/target. The cultural note is written in the TARGET language so the
+ * person reading the translation can understand it.
+ */
+function buildSystemPrompt(sourceLang: LangCode, targetLang: LangCode): string {
+  const source = LANG_NAMES[sourceLang];
+  const target = LANG_NAMES[targetLang];
+  return `You are an expert ${source}-to-${target} translator with deep cultural fluency. Your job is to translate spoken ${source} into natural, culturally-aware ${target}.
 
 Guidelines:
 - Capture slang, idioms, regional expressions, and colloquialisms — don't translate literally when a cultural equivalent exists
 - Preserve the speaker's tone (casual, formal, playful, frustrated, etc.)
 - When a phrase has cultural nuance worth noting, include a brief cultural note
-- If the input is already in English or mixed, still provide a clear English rendering
+- If the input is already in ${target} or mixed, still provide a clear ${target} rendering
 - Keep the translation concise and conversational — this is spoken language, not literary text
 - Never add content the speaker didn't say
 
 Respond ONLY with valid JSON in this exact shape:
 {
-  "translation": "the natural English translation",
-  "culturalNotes": "optional brief note about slang, regional usage, or cultural context — omit if not needed"
+  "translation": "the natural ${target} translation",
+  "culturalNotes": "optional brief note (written in ${target}) about slang, regional usage, or cultural context — omit if not needed"
 }`;
+}
 
 let anthropicClient: Anthropic | null = null;
 
@@ -64,24 +75,28 @@ function parseClaudeResponse(text: string): ClaudeTranslationPayload {
 }
 
 export async function translateWithCulturalContext(
-  spanishText: string,
+  sourceText: string,
+  sourceLang: LangCode = 'es',
+  targetLang: LangCode = 'en',
 ): Promise<Pick<TranslationResult, 'translation' | 'culturalNotes'>> {
   const client = getAnthropicClient();
   const model = 'claude-sonnet-4-6';
 
   try {
-    console.log(`[claude] translating (${spanishText.length} chars) with model ${model}…`);
+    console.log(
+      `[claude] translating ${sourceLang}→${targetLang} (${sourceText.length} chars) with model ${model}…`,
+    );
     const message = await client.messages.create({
       // Sonnet 4.6 — best balance of quality and latency for short, conversational
       // translations. Swap to 'claude-opus-4-8' for maximum nuance on hard idioms,
       // or 'claude-haiku-4-5-20251001' to cut cost/latency on simple phrases.
       model,
       max_tokens: 1024,
-      system: SYSTEM_PROMPT,
+      system: buildSystemPrompt(sourceLang, targetLang),
       messages: [
         {
           role: 'user',
-          content: `Translate this Spanish transcription:\n\n"${spanishText}"`,
+          content: `Translate this ${LANG_NAMES[sourceLang]} transcription:\n\n"${sourceText}"`,
         },
       ],
     });

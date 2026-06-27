@@ -57,8 +57,11 @@ App runs at `http://localhost:5173` (proxies API calls to the backend).
 | `PORT` | Server port (default: 3001) |
 | `CORS_ORIGIN` | Comma-separated allowed frontend origins |
 | `CORS_ALLOW_VERCEL_PREVIEWS` | Allow `*.vercel.app` origins: `true`/`false` (default: `false`) |
-| `GROQ_API_KEY` | Groq API key for speech-to-text (**required**) |
+| `STT_PROVIDER` | Cloud STT backend: `groq` (default) or `openai` |
+| `GROQ_API_KEY` | Groq API key (**required** when `STT_PROVIDER=groq`) |
 | `GROQ_STT_MODEL` | Groq STT model (default: `whisper-large-v3-turbo`) |
+| `OPENAI_API_KEY` | OpenAI API key (**required** when `STT_PROVIDER=openai`) |
+| `OPENAI_STT_MODEL` | OpenAI STT model (default: `whisper-1`) |
 | `WHISPER_LANGUAGE` | Source language (default: `es`) |
 | `ANTHROPIC_API_KEY` | Anthropic API key for Claude (**required**) |
 | `RATE_LIMIT_WINDOW_MS` | Rate limit window (default: 15 min) |
@@ -88,7 +91,7 @@ Frontend (static) and backend (Node server) deploy separately:
 **Backend → a Node host** (Render, Railway, Fly, etc.):
 - Build command: `npm install && npm run build`
 - Start command: `npm start`
-- Env vars: `GROQ_API_KEY`, `ANTHROPIC_API_KEY`, `CORS_ORIGIN` (your frontend URL),
+- Env vars: `GROQ_API_KEY` (or `OPENAI_API_KEY` with `STT_PROVIDER=openai`), `ANTHROPIC_API_KEY`, `CORS_ORIGIN` (your frontend URL),
   optionally `CORS_ALLOW_VERCEL_PREVIEWS=true`, `NODE_ENV=production`.
 
 **Frontend → Vercel:**

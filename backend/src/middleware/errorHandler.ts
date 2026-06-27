@@ -31,6 +31,15 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof Error && err.message.includes('not allowed by CORS')) {
+    const body: ApiErrorResponse = {
+      error: 'This origin is not permitted to access the API.',
+      code: 'CORS_FORBIDDEN',
+    };
+    res.status(403).json(body);
+    return;
+  }
+
   if (err instanceof ZodError) {
     const body: ApiErrorResponse = {
       error: err.errors.map((e) => e.message).join('. '),

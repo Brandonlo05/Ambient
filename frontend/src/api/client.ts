@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, TranslationResponse } from '../types/api.types';
+import type { ApiErrorResponse, LangCode, TranslationResponse } from '../types/api.types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -30,11 +30,22 @@ async function parseErrorResponse(response: Response): Promise<ApiClientError> {
   }
 }
 
+export interface TranslateOptions {
+  sourceLang: LangCode;
+  targetLang: LangCode;
+}
+
 export async function translateAudio(
   audioBlob: Blob,
+  opts?: TranslateOptions,
 ): Promise<TranslationResponse> {
   const formData = new FormData();
   formData.append('audio', audioBlob, 'recording.webm');
+  // Optional language pair. Omitted → backend defaults to es→en.
+  if (opts) {
+    formData.append('sourceLang', opts.sourceLang);
+    formData.append('targetLang', opts.targetLang);
+  }
 
   const response = await fetch(`${API_BASE}/api/translate`, {
     method: 'POST',

@@ -7,7 +7,8 @@ import translateRoutes from './routes/translate.routes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 // Matches Vercel preview/prod deploy URLs, e.g. https://ambient-abc123.vercel.app
-const VERCEL_ORIGIN = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
+// and custom domains on vercel.app subdomains.
+const VERCEL_ORIGIN = /^https:\/\/[a-z0-9][a-z0-9-]*\.vercel\.app$/i;
 
 /**
  * Allow requests with no Origin header (curl, health checks, same-origin),

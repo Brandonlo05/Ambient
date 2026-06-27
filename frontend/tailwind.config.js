@@ -51,6 +51,8 @@ export default {
         'glow-pulse': 'glow-pulse 2.6s ease-in-out infinite',
         'spin-gentle': 'spin 1.4s linear infinite',
         'scale-in': 'scale-in 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards',
+        // One-time gold sheen sweep when a fresh translation arrives.
+        shimmer: 'shimmer 1.1s ease-out 1',
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
@@ -65,6 +67,10 @@ export default {
         'glow-pulse': {
           '0%, 100%': { boxShadow: '0 0 0 1px rgba(203,165,106,0.45), 0 0 22px rgba(203,165,106,0.12)' },
           '50%': { boxShadow: '0 0 0 1px rgba(203,165,106,0.65), 0 0 38px rgba(203,165,106,0.28)' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-120% 0' },
+          '100%': { backgroundPosition: '220% 0' },
         },
       },
       transitionTimingFunction: {

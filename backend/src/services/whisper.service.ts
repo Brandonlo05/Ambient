@@ -1,18 +1,23 @@
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+import type { LangCode } from '../types/api.types.js';
 
 /**
- * Cloud speech-to-text via Groq's audio transcription API (OpenAI-compatible).
- * Groq runs whisper-large-v3-turbo fast enough for a near-real-time pipeline,
- * which is why this replaced the local Python Whisper worker for deployment:
- * a 1.5GB model + Python child process can't run on serverless / managed hosts.
+ * Cloud speech-to-text — no local Python worker, no child processes.
  *
- * Same public surface as before — transcribeSpanishAudio(buffer, mimeType) —
- * so the pipeline, /api/transcribe, and /api/translate are unchanged.
+ * Sends incoming .webm/.wav audio to a hosted STT API (Groq or OpenAI Whisper).
+ * Groq's whisper-large-v3-turbo is the default for sub-second latency on the
+ * restaurant pilot; OpenAI whisper-1 is available via STT_PROVIDER=openai.
+ *
+ * Public surface: transcribeSpanishAudio(buffer, mimeType)
  */
 
-const GROQ_TRANSCRIPTION_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
-const MAX_AUDIO_SIZE_BYTES = 25 * 1024 * 1024; // Groq's per-file limit
+const STT_ENDPOINTS = {
+  groq: 'https://api.groq.com/openai/v1/audio/transcriptions',
+  openai: 'https://api.openai.com/v1/audio/transcriptions',
+} as const;
+
+const MAX_AUDIO_SIZE_BYTES = 25 * 1024 * 1024;
 
 const ALLOWED_MIME_TYPES = new Set([
   'audio/webm',
@@ -23,6 +28,11 @@ const ALLOWED_MIME_TYPES = new Set([
   'audio/ogg',
   'audio/ogg;codecs=opus',
 ]);
+
+interface TranscriptionApiResponse {
+  text?: string;
+  error?: { message?: string; type?: string };
+}
 
 function normalizeMimeType(mimeType: string): string {
   return mimeType.split(';')[0]?.trim().toLowerCase() ?? mimeType;
@@ -56,65 +66,58 @@ export function validateAudioFile(buffer: Buffer, mimeType: string): void {
   }
 }
 
-interface GroqTranscriptionResponse {
-  text?: string;
-  error?: { message?: string; type?: string };
-}
-
-/**
- * No-op kept so server startup (index.ts) doesn't need to know whether STT is
- * local or cloud. Cloud STT has no model to warm up.
- */
-export async function warmUpTranscription(): Promise<void> {
-  /* nothing to warm up for cloud STT */
-}
-
-export async function transcribeSpanishAudio(buffer: Buffer, mimeType: string): Promise<string> {
-  validateAudioFile(buffer, mimeType);
-
-  // Build multipart/form-data with the audio + Groq params. Node 18+ provides
-  // global fetch/FormData/Blob; the API is OpenAI-compatible.
+function buildTranscriptionForm(buffer: Buffer, mimeType: string, sourceLang: LangCode): FormData {
   const form = new FormData();
   const filename = `recording.${extensionForMime(mimeType)}`;
   form.append('file', new Blob([buffer], { type: normalizeMimeType(mimeType) }), filename);
-  form.append('model', env.GROQ_STT_MODEL);
-  form.append('language', env.WHISPER_LANGUAGE); // Spanish — input is always es
+  form.append('model', env.STT_PROVIDER === 'groq' ? env.GROQ_STT_MODEL : env.OPENAI_STT_MODEL);
+  // Transcribe in the turn's source language (a multilingual bridge cannot
+  // assume Spanish). env.WHISPER_LANGUAGE remains the default fallback.
+  form.append('language', sourceLang);
   form.append('temperature', '0');
   form.append('response_format', 'json');
+  return form;
+}
+
+function mapSttHttpError(status: number): AppError {
+  if (status === 401 || status === 403) {
+    return new AppError('Speech recognition is temporarily unavailable.', 503, 'WHISPER_AUTH_ERROR');
+  }
+  if (status === 429) {
+    return new AppError('Speech recognition is busy. Please try again shortly.', 429, 'WHISPER_RATE_LIMIT');
+  }
+  return new AppError('Could not process your recording. Please try again.', 502, 'WHISPER_ERROR');
+}
+
+async function callCloudStt(buffer: Buffer, mimeType: string, sourceLang: LangCode): Promise<string> {
+  const provider = env.STT_PROVIDER;
+  const apiKey = provider === 'groq' ? env.GROQ_API_KEY! : env.OPENAI_API_KEY!;
+  const form = buildTranscriptionForm(buffer, mimeType, sourceLang);
 
   let res: Response;
   try {
-    res = await fetch(GROQ_TRANSCRIPTION_URL, {
+    res = await fetch(STT_ENDPOINTS[provider], {
       method: 'POST',
-      headers: { Authorization: `Bearer ${env.GROQ_API_KEY}` },
+      headers: { Authorization: `Bearer ${apiKey}` },
       body: form,
     });
   } catch (err) {
-    // Network-level failure (DNS, connection reset, offline).
-    console.error('[stt] network error reaching Groq:', err);
+    console.error(`[stt] network error reaching ${provider}:`, err);
     throw new AppError('Could not process your recording. Please try again.', 502, 'WHISPER_ERROR');
   }
 
   if (!res.ok) {
-    // Read the body for diagnostics; never leak it to the user.
     let detail = '';
     try {
-      detail = JSON.stringify((await res.json()) as GroqTranscriptionResponse);
+      detail = JSON.stringify((await res.json()) as TranscriptionApiResponse);
     } catch {
       detail = await res.text().catch(() => '');
     }
-    console.error('[stt] Groq API error:', res.status, detail);
-
-    if (res.status === 401 || res.status === 403) {
-      throw new AppError('Speech recognition is temporarily unavailable.', 503, 'WHISPER_AUTH_ERROR');
-    }
-    if (res.status === 429) {
-      throw new AppError('Speech recognition is busy. Please try again shortly.', 429, 'WHISPER_RATE_LIMIT');
-    }
-    throw new AppError('Could not process your recording. Please try again.', 502, 'WHISPER_ERROR');
+    console.error(`[stt] ${provider} API error:`, res.status, detail);
+    throw mapSttHttpError(res.status);
   }
 
-  const data = (await res.json()) as GroqTranscriptionResponse;
+  const data = (await res.json()) as TranscriptionApiResponse;
   const text = (data.text ?? '').trim();
 
   if (!text) {
@@ -126,4 +129,13 @@ export async function transcribeSpanishAudio(buffer: Buffer, mimeType: string): 
   }
 
   return text;
+}
+
+export async function transcribeAudio(
+  buffer: Buffer,
+  mimeType: string,
+  sourceLang: LangCode = 'es',
+): Promise<string> {
+  validateAudioFile(buffer, mimeType);
+  return callCloudStt(buffer, mimeType, sourceLang);
 }

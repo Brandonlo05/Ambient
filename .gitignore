@@ -6,3 +6,5 @@ node_modules/
 # Test/preview artifacts
 .playwright-mcp/
 ambient-*.png
+bridge-*.png
+page-*.png

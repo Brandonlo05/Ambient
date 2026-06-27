@@ -3,6 +3,7 @@ import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i
 import { LanguageToggle } from './components/LanguageToggle';
 import { ServiceCards } from './components/ServiceCards';
 import { PhoneCallMode } from './components/PhoneCallMode';
+import { ConversationBridge } from './components/ConversationBridge';
 
 /** Provides the active language + a bound `t()` to the whole tree. */
 function I18nProvider({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ function I18nProvider({ children }: { children: React.ReactNode }) {
 function Screen() {
   const { t } = useI18n();
   const [callOpen, setCallOpen] = useState(false);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
 
   return (
     <div className="relative min-h-dvh">
@@ -62,6 +64,31 @@ function Screen() {
           </div>
         </section>
 
+        {/* Conversation Bridge entry */}
+        <section className="mt-4">
+          <button
+            type="button"
+            onClick={() => setBridgeOpen(true)}
+            className="
+              group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border-hairline
+              bg-obsidian-raised p-5 text-left shadow-card transition-all duration-200 ease-gentle
+              hover:shadow-glow active:scale-[0.99]
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+            "
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v10H9l-4 4V5z" />
+              </svg>
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-accent">{t('bridgeTitle')}</span>
+              <span className="mt-1 block text-sm leading-snug text-ink-muted">{t('bridgePitch')}</span>
+            </span>
+          </button>
+        </section>
+
         {/* Service cards */}
         <div className="mt-8">
           <ServiceCards />
@@ -73,6 +100,7 @@ function Screen() {
       </main>
 
       <PhoneCallMode open={callOpen} onClose={() => setCallOpen(false)} />
+      <ConversationBridge open={bridgeOpen} onClose={() => setBridgeOpen(false)} />
     </div>
   );
 }

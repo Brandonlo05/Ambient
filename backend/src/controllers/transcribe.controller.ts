@@ -1,7 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
-import { transcribeSpanishAudio } from '../services/whisper.service.js';
+// Aliased to avoid colliding with this controller's own `transcribeAudio` export.
+import { transcribeAudio as runTranscription } from '../services/whisper.service.js';
 import { AppError } from '../utils/AppError.js';
-import type { TranscriptionResponse } from '../types/api.types.js';
+import type { LangCode, TranscriptionResponse } from '../types/api.types.js';
 
 /**
  * Standalone transcription endpoint. Accepts an audio upload and returns the
@@ -22,9 +23,13 @@ export async function transcribeAudio(
       );
     }
 
-    const transcription = await transcribeSpanishAudio(
+    const reqBody = (req.body ?? {}) as Record<string, unknown>;
+    const sourceLang: LangCode = reqBody.sourceLang === 'en' ? 'en' : 'es';
+
+    const transcription = await runTranscription(
       req.file.buffer,
       req.file.mimetype,
+      sourceLang,
     );
 
     const body: TranscriptionResponse = { transcription };

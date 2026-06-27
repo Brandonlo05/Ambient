@@ -26,6 +26,10 @@ export const UI = {
   callPitch: { en: 'No shouting at a phone. Speak quietly, like a call.', es: 'Sin gritarle al teléfono. Habla bajo, como en una llamada.' },
   callStart: { en: 'Start a quiet conversation', es: 'Iniciar conversación tranquila' },
 
+  bridgeTitle: { en: 'Conversation Bridge', es: 'Puente de Conversación' },
+  bridgePitch: { en: 'Face to face across the counter. Each person taps, speaks, and reads.', es: 'Cara a cara en el mostrador. Cada persona toca, habla y lee.' },
+  bridgeStart: { en: 'Open the bridge', es: 'Abrir el puente' },
+
   // Phone Call Mode states
   callConnecting: { en: 'Connecting…', es: 'Conectando…' },
   callReady: { en: 'Hold the line and speak in Spanish', es: 'Mantén la línea y habla en español' },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { translateAudio, ApiClientError } from '../api/client';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useI18n } from '../i18n';
@@ -32,8 +32,6 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
   const [result, setResult] = useState<TranslationResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [seconds, setSeconds] = useState(0);
-  const [warming, setWarming] = useState(false);
-  const warmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Reset to a clean call screen each time the overlay opens.
   useEffect(() => {
@@ -43,7 +41,6 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
       setResult(null);
       setErrorMsg(null);
       setSeconds(0);
-      setWarming(false);
     }
   }, [open]);
 
@@ -53,13 +50,6 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
     const id = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [phase]);
-
-  const clearWarmTimer = () => {
-    if (warmTimer.current) {
-      clearTimeout(warmTimer.current);
-      warmTimer.current = null;
-    }
-  };
 
   const beginListening = useCallback(async () => {
     setErrorMsg(null);
@@ -80,14 +70,9 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
   const endAndTranslate = useCallback(async () => {
     setStream(null); // tears down the waveform AudioContext
     setPhase('processing');
-    // First call of the day pays Whisper's model warm-up (~10s). Surface it
-    // instead of leaving a silent spinner (CEO review CRITICAL GAP).
-    warmTimer.current = setTimeout(() => setWarming(true), 4000);
 
     const blob = await stopRecording();
     if (!blob) {
-      clearWarmTimer();
-      setWarming(false);
       setPhase('error');
       setErrorMsg(t('errNoSpeech'));
       return;
@@ -100,14 +85,10 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
     } catch (err) {
       setPhase('error');
       setErrorMsg(err instanceof ApiClientError ? err.message : t('errNetwork'));
-    } finally {
-      clearWarmTimer();
-      setWarming(false);
     }
   }, [stopRecording, t]);
 
   const handleClose = useCallback(async () => {
-    clearWarmTimer();
     setStream(null);
     // Release the mic if a recording is still live.
     await stopRecording().catch(() => null);
@@ -124,9 +105,7 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
       : phase === 'listening'
         ? t('callListening')
         : phase === 'processing'
-          ? warming
-            ? t('callWarming')
-            : t('callProcessing')
+          ? t('callProcessing')
           : phase === 'result'
             ? t('resultEnglish')
             : t('errGeneric');
@@ -169,7 +148,7 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
           {phase === 'processing' && (
             <div className="flex flex-col items-center gap-4 py-6 text-center" role="status" aria-live="polite">
               <span className="h-10 w-10 animate-spin-gentle rounded-full border-[3px] border-ink-faint/30 border-t-accent" />
-              <p className="text-base text-ink-muted">{warming ? t('callWarmingHint') : t('callProcessing')}</p>
+              <p className="text-base text-ink-muted">{t('callProcessingHint')}</p>
             </div>
           )}
 

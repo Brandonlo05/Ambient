@@ -31,9 +31,8 @@ export const UI = {
   callReady: { en: 'Hold the line and speak in Spanish', es: 'Mantén la línea y habla en español' },
   callListening: { en: 'Listening…', es: 'Escuchando…' },
   callListeningHint: { en: 'Tap end when you finish speaking', es: 'Toca finalizar cuando termines de hablar' },
-  callWarming: { en: 'Warming up the translator…', es: 'Preparando el traductor…' },
-  callWarmingHint: { en: 'First call of the day takes a few seconds', es: 'La primera llamada del día tarda unos segundos' },
   callProcessing: { en: 'Translating…', es: 'Traduciendo…' },
+  callProcessingHint: { en: 'Just a moment…', es: 'Un momento…' },
   callTapToSpeak: { en: 'Tap to speak', es: 'Toca para hablar' },
   callEnd: { en: 'End', es: 'Finalizar' },
   callClose: { en: 'Close', es: 'Cerrar' },
@@ -51,7 +50,7 @@ export const UI = {
   errNetwork: { en: 'We couldn’t connect. Check the connection and try again.', es: 'No pudimos conectar. Revisa la conexión e inténtalo de nuevo.' },
   retry: { en: 'Try again', es: 'Intentar de nuevo' },
 
-  privacy: { en: 'Audio is transcribed on-device. Nothing is recorded or saved.', es: 'El audio se transcribe en el dispositivo. Nada se graba ni se guarda.' },
+  privacy: { en: 'Audio is sent securely for translation and is not stored.', es: 'El audio se envía de forma segura para traducirlo y no se guarda.' },
 } satisfies Record<string, Bilingual>;
 
 export type UIKey = keyof typeof UI;

@@ -3,18 +3,23 @@ import { z } from 'zod';
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Comma-separated list of allowed frontend origins. In production, set this to
+  // your deployed frontend URL(s), e.g. "https://ambient.vercel.app".
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
-  // Speech-to-text now runs locally via the open-source Whisper package, so no
-  // OpenAI key is needed. Only Claude (translation) requires an API key.
+  // Allow Vercel preview deploys (https://<branch>-<hash>.vercel.app) through CORS
+  // without listing each one. Off by default; turn on for Vercel-hosted frontends.
+  CORS_ALLOW_VERCEL_PREVIEWS: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  // Cloud speech-to-text (Groq, OpenAI-compatible). Server-side only.
+  GROQ_API_KEY: z.string().min(1, 'GROQ_API_KEY is required'),
+  GROQ_STT_MODEL: z.string().default('whisper-large-v3-turbo'),
+  WHISPER_LANGUAGE: z.string().default('es'),
+  // Anthropic (Claude) cultural translation. Server-side only — never exposed.
   ANTHROPIC_API_KEY: z.string().min(1, 'ANTHROPIC_API_KEY is required'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(30),
-  // Local Whisper config.
-  WHISPER_MODEL: z.string().default('turbo'),
-  WHISPER_LANGUAGE: z.string().default('es'),
-  // Directory containing the `ffmpeg` binary, prepended to the worker's PATH.
-  // Empty string falls back to ~/.local/bin in the whisper service.
-  FFMPEG_DIR: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

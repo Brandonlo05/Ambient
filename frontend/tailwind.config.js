@@ -8,12 +8,26 @@ export default {
         display: ['"Fraunces"', 'Georgia', 'serif'],
       },
       colors: {
+        // Deepest base for the Protect layer ("absolute obsidian darkness").
+        void: '#020202',
         // Obsidian surfaces
         obsidian: {
           DEFAULT: '#0B0F19',
           raised: '#121826',
           sunken: '#080B12',
           hairline: '#1E2638',
+        },
+        // Emergency / 911 — blood-orange siren.
+        siren: {
+          DEFAULT: '#FF4D1C',
+          soft: '#FF7A4D',
+          glow: 'rgba(255, 77, 28, 0.30)',
+        },
+        // Somatic-decoder warning chips — warm amber.
+        amber: {
+          DEFAULT: '#E0A23C',
+          soft: '#F2C879',
+          glow: 'rgba(224, 162, 60, 0.18)',
         },
         // Champagne-gold micro-accent (luxury hospitality)
         accent: {
@@ -42,8 +56,12 @@ export default {
         // Glowing micro-accent border + soft halo
         glow: '0 0 0 1px rgba(203,165,106,0.45), 0 0 28px rgba(203,165,106,0.16)',
         'glow-listen': '0 0 0 1px rgba(242,100,123,0.5), 0 0 34px rgba(242,100,123,0.22)',
+        'glow-siren': '0 0 0 1px rgba(255,77,28,0.55), 0 0 38px rgba(255,77,28,0.30)',
+        'glow-amber': '0 0 0 1px rgba(224,162,60,0.45), 0 0 22px rgba(224,162,60,0.16)',
         card: '0 1px 0 0 rgba(255,255,255,0.03) inset, 0 8px 30px rgba(0,0,0,0.45)',
         button: '0 0 0 1px rgba(203,165,106,0.55), 0 10px 30px rgba(203,165,106,0.18)',
+        // Glassmorphism edge
+        glass: '0 1px 0 0 rgba(255,255,255,0.06) inset, 0 20px 50px rgba(0,0,0,0.6)',
       },
       animation: {
         'fade-in': 'fade-in 0.45s ease-out forwards',
@@ -53,8 +71,21 @@ export default {
         'scale-in': 'scale-in 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards',
         // One-time gold sheen sweep when a fresh translation arrives.
         shimmer: 'shimmer 1.1s ease-out 1',
+        // Emergency siren: low-frequency blood-orange pulse.
+        'siren-pulse': 'siren-pulse 1.8s ease-in-out infinite',
+        // Panic-lock: rapid obsidian-red flash confirming the local purge.
+        'panic-flash': 'panic-flash 0.9s ease-out 1',
       },
       keyframes: {
+        'siren-pulse': {
+          '0%, 100%': { boxShadow: '0 0 0 1px rgba(255,77,28,0.5), 0 0 20px rgba(255,77,28,0.18)' },
+          '50%': { boxShadow: '0 0 0 1px rgba(255,77,28,0.8), 0 0 46px rgba(255,77,28,0.4)' },
+        },
+        'panic-flash': {
+          '0%': { opacity: '0' },
+          '15%': { opacity: '0.92' },
+          '100%': { opacity: '0' },
+        },
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
         'fade-in-up': {
           from: { opacity: '0', transform: 'translateY(16px)' },

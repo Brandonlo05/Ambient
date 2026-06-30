@@ -4,6 +4,8 @@ import { LanguageToggle } from './components/LanguageToggle';
 import { ServiceCards } from './components/ServiceCards';
 import { PhoneCallMode } from './components/PhoneCallMode';
 import { ConversationBridge } from './components/ConversationBridge';
+import { AmbientDashboard } from './components/AmbientDashboard';
+import { ShieldAlert } from 'lucide-react';
 
 /** Provides the active language + a bound `t()` to the whole tree. */
 function I18nProvider({ children }: { children: React.ReactNode }) {
@@ -19,6 +21,7 @@ function Screen() {
   const { t } = useI18n();
   const [callOpen, setCallOpen] = useState(false);
   const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [protectOpen, setProtectOpen] = useState(false);
 
   return (
     <div className="relative min-h-dvh">
@@ -89,6 +92,32 @@ function Screen() {
           </button>
         </section>
 
+        {/* Ambient Protect entry — high-stakes safety layer */}
+        <section className="mt-4">
+          <button
+            type="button"
+            onClick={() => setProtectOpen(true)}
+            className="
+              group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border border-siren/20
+              bg-neutral-950/40 p-5 text-left backdrop-blur-xl shadow-card transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
+              hover:shadow-glow-siren active:scale-[0.99]
+              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-siren
+            "
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-siren/10 text-siren">
+              <ShieldAlert className="h-6 w-6" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-siren-soft">
+                Ambient Protect · Modo Protección
+              </span>
+              <span className="mt-1 block text-sm leading-snug text-ink-muted">
+                Dignity HUD, 911 bridge, Know-Your-Rights &amp; ephemeral legal info.
+              </span>
+            </span>
+          </button>
+        </section>
+
         {/* Service cards */}
         <div className="mt-8">
           <ServiceCards />
@@ -101,6 +130,7 @@ function Screen() {
 
       <PhoneCallMode open={callOpen} onClose={() => setCallOpen(false)} />
       <ConversationBridge open={bridgeOpen} onClose={() => setBridgeOpen(false)} />
+      <AmbientDashboard open={protectOpen} onClose={() => setProtectOpen(false)} />
     </div>
   );
 }

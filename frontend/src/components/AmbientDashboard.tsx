@@ -34,6 +34,8 @@ type Mode = 'split-hud' | 'sanctuary-map' | 'legal-navigator';
 interface AmbientDashboardProps {
   open: boolean;
   onClose: () => void;
+  /** When true, the Emergency 911 overlay opens immediately on mount (home-screen 911 entry). */
+  initialEmergency?: boolean;
 }
 
 const MODES: { id: Mode; label: string; icon: typeof Users }[] = [
@@ -42,11 +44,16 @@ const MODES: { id: Mode; label: string; icon: typeof Users }[] = [
   { id: 'legal-navigator', label: 'Legal', icon: Scale },
 ];
 
-export function AmbientDashboard({ open, onClose }: AmbientDashboardProps) {
+export function AmbientDashboard({ open, onClose, initialEmergency = false }: AmbientDashboardProps) {
   const [mode, setMode] = useState<Mode>('split-hud');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [gpsOn, setGpsOn] = useState<boolean | null>(null);
   const { isPurging, executePurge } = usePanicLock();
+
+  // Home-screen "911 Bridge" entry: open straight into the emergency overlay.
+  useEffect(() => {
+    if (open) setEmergencyOpen(initialEmergency);
+  }, [open, initialEmergency]);
 
   // Truthful GPS status chip (permission state only — no fake geofencing).
   useEffect(() => {

@@ -1,11 +1,22 @@
 import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Car,
+  MessagesSquare,
+  Phone,
+  PhoneCall,
+  ShieldAlert,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react';
 import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i18n';
 import { LanguageToggle } from './components/LanguageToggle';
 import { ServiceCards } from './components/ServiceCards';
 import { PhoneCallMode } from './components/PhoneCallMode';
 import { ConversationBridge } from './components/ConversationBridge';
 import { AmbientDashboard } from './components/AmbientDashboard';
-import { ShieldAlert } from 'lucide-react';
+import { DriveThruHUD } from './components/DriveThruHUD';
+import { AmbientTable } from './components/AmbientTable';
 
 /** Provides the active language + a bound `t()` to the whole tree. */
 function I18nProvider({ children }: { children: React.ReactNode }) {
@@ -17,11 +28,82 @@ function I18nProvider({ children }: { children: React.ReactNode }) {
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/* One staggered entrance cascade on first paint — restrained, 70ms steps. */
+const zoneStagger = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+};
+const zoneItem = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] as const } },
+};
+
+/** Uppercase micro-label that demarcates a home zone. Hierarchy by restraint. */
+function ZoneLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-faint">
+      {children}
+    </p>
+  );
+}
+
+type LauncherTone = 'gold' | 'siren';
+
+interface LauncherCardProps {
+  icon: LucideIcon;
+  title: string;
+  pitch: string;
+  tone: LauncherTone;
+  onOpen: () => void;
+  /** Extra ambient treatment for the 911 card only. */
+  pulse?: boolean;
+}
+
+/** Compact glass launcher card shared by Zones 1 and 2. */
+function LauncherCard({ icon: Icon, title, pitch, tone, onOpen, pulse = false }: LauncherCardProps) {
+  const chip =
+    tone === 'siren' ? 'bg-siren/10 text-siren' : 'bg-accent/10 text-accent';
+  const ring =
+    tone === 'siren'
+      ? 'border-siren/20 hover:shadow-glow-siren'
+      : 'border-white/[0.08] hover:shadow-glow';
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`
+        group flex min-h-[112px] flex-col items-start justify-between rounded-3xl border
+        bg-neutral-950/40 p-4 text-left backdrop-blur-xl shadow-card
+        transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98]
+        focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
+        ${ring} ${pulse ? 'animate-glow-pulse' : ''}
+      `}
+    >
+      <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${chip}`}>
+        <Icon className="h-5 w-5" />
+      </span>
+      <span className="mt-3 min-w-0">
+        <span className="block text-sm font-semibold leading-snug text-ink">{title}</span>
+        <span className="mt-0.5 block text-[11px] leading-snug text-ink-faint">{pitch}</span>
+      </span>
+    </button>
+  );
+}
+
 function Screen() {
   const { t } = useI18n();
   const [callOpen, setCallOpen] = useState(false);
   const [bridgeOpen, setBridgeOpen] = useState(false);
   const [protectOpen, setProtectOpen] = useState(false);
+  const [protectEmergency, setProtectEmergency] = useState(false);
+  const [driveThruOpen, setDriveThruOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
+
+  const openProtect = (emergency: boolean) => {
+    setProtectEmergency(emergency);
+    setProtectOpen(true);
+  };
 
   return (
     <div className="relative min-h-dvh">
@@ -39,98 +121,85 @@ function Screen() {
 
         <p className="mt-2 text-sm text-ink-faint">{t('brandTagline')}</p>
 
-        {/* Phone Call Mode hero */}
-        <section className="mt-7">
-          <div className="relative overflow-hidden rounded-3xl border-hairline bg-obsidian-raised p-6 shadow-glow">
-            <div
-              className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/10 blur-2xl"
-              aria-hidden="true"
-            />
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">{t('callTitle')}</p>
-            <p className="mt-2 font-display text-2xl font-medium leading-snug text-ink">{t('callPitch')}</p>
-            <button
-              type="button"
-              onClick={() => setCallOpen(true)}
-              className="
-                mt-5 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl bg-accent
-                text-base font-semibold text-obsidian shadow-button transition-all duration-200 ease-gentle
-                hover:bg-accent-soft active:scale-[0.98]
-                focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
-              "
-            >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z" />
-                <path d="M19 11a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.08A7 7 0 0 0 19 11Z" />
-              </svg>
-              {t('callStart')}
-            </button>
-          </div>
-        </section>
+        <motion.div variants={zoneStagger} initial="hidden" animate="show" className="flex flex-1 flex-col">
+          {/* ZONE 1 — High-stakes protection */}
+          <motion.section variants={zoneItem} className="mt-7" aria-label={t('zoneProtection')}>
+            <ZoneLabel>{t('zoneProtection')}</ZoneLabel>
+            <div className="grid grid-cols-2 gap-3">
+              <LauncherCard
+                icon={ShieldAlert}
+                title={t('protectTitle')}
+                pitch={t('protectPitch')}
+                tone="siren"
+                onOpen={() => openProtect(false)}
+              />
+              <LauncherCard
+                icon={PhoneCall}
+                title={t('e911Title')}
+                pitch={t('e911Pitch')}
+                tone="siren"
+                pulse
+                onOpen={() => openProtect(true)}
+              />
+            </div>
+          </motion.section>
 
-        {/* Conversation Bridge entry */}
-        <section className="mt-4">
-          <button
-            type="button"
-            onClick={() => setBridgeOpen(true)}
-            className="
-              group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border-hairline
-              bg-obsidian-raised p-5 text-left shadow-card transition-all duration-200 ease-gentle
-              hover:shadow-glow active:scale-[0.99]
-              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
-            "
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
-              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v10H9l-4 4V5z" />
-              </svg>
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-accent">{t('bridgeTitle')}</span>
-              <span className="mt-1 block text-sm leading-snug text-ink-muted">{t('bridgePitch')}</span>
-            </span>
-          </button>
-        </section>
+          {/* ZONE 2 — Live translation & ordering */}
+          <motion.section variants={zoneItem} className="mt-7" aria-label={t('zoneLive')}>
+            <ZoneLabel>{t('zoneLive')}</ZoneLabel>
+            <div className="grid grid-cols-2 gap-3">
+              <LauncherCard
+                icon={Phone}
+                title={t('callTitle')}
+                pitch={t('callPitch')}
+                tone="gold"
+                onOpen={() => setCallOpen(true)}
+              />
+              <LauncherCard
+                icon={MessagesSquare}
+                title={t('bridgeTitle')}
+                pitch={t('bridgePitch')}
+                tone="gold"
+                onOpen={() => setBridgeOpen(true)}
+              />
+              <LauncherCard
+                icon={Car}
+                title={t('driveThruTitle')}
+                pitch={t('driveThruPitch')}
+                tone="gold"
+                onOpen={() => setDriveThruOpen(true)}
+              />
+              <LauncherCard
+                icon={UtensilsCrossed}
+                title={t('tableTitle')}
+                pitch={t('tablePitch')}
+                tone="gold"
+                onOpen={() => setTableOpen(true)}
+              />
+            </div>
+          </motion.section>
 
-        {/* Ambient Protect entry — high-stakes safety layer */}
-        <section className="mt-4">
-          <button
-            type="button"
-            onClick={() => setProtectOpen(true)}
-            className="
-              group relative flex w-full items-center gap-4 overflow-hidden rounded-3xl border border-siren/20
-              bg-neutral-950/40 p-5 text-left backdrop-blur-xl shadow-card transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]
-              hover:shadow-glow-siren active:scale-[0.99]
-              focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-siren
-            "
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-siren/10 text-siren">
-              <ShieldAlert className="h-6 w-6" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-siren-soft">
-                Ambient Protect · Modo Protección
-              </span>
-              <span className="mt-1 block text-sm leading-snug text-ink-muted">
-                Dignity HUD, 911 bridge, Know-Your-Rights &amp; ephemeral legal info.
-              </span>
-            </span>
-          </button>
-        </section>
+          {/* ZONE 3 — Daily quick assists */}
+          <motion.section variants={zoneItem} className="mt-8" aria-label={t('zoneAssists')}>
+            <ZoneLabel>{t('zoneAssists')}</ZoneLabel>
+            <ServiceCards />
+          </motion.section>
 
-        {/* Service cards */}
-        <div className="mt-8">
-          <ServiceCards />
-        </div>
-
-        <footer className="mt-auto pt-8 text-center">
-          <p className="text-xs leading-relaxed text-ink-faint">{t('privacy')}</p>
-        </footer>
+          <motion.footer variants={zoneItem} className="mt-auto pt-8 text-center">
+            <p className="text-xs leading-relaxed text-ink-faint">{t('privacy')}</p>
+          </motion.footer>
+        </motion.div>
       </main>
 
       <PhoneCallMode open={callOpen} onClose={() => setCallOpen(false)} />
       <ConversationBridge open={bridgeOpen} onClose={() => setBridgeOpen(false)} />
-      <AmbientDashboard open={protectOpen} onClose={() => setProtectOpen(false)} />
+      <AmbientDashboard
+        open={protectOpen}
+        initialEmergency={protectEmergency}
+        onClose={() => setProtectOpen(false)}
+      />
+      <DriveThruHUD open={driveThruOpen} onClose={() => setDriveThruOpen(false)} />
+      <AmbientTable open={tableOpen} onClose={() => setTableOpen(false)} />
     </div>
   );
 }

@@ -55,6 +55,31 @@ export const UI = {
   retry: { en: 'Try again', es: 'Intentar de nuevo' },
 
   privacy: { en: 'Audio is sent securely for translation and is not stored.', es: 'El audio se envía de forma segura para traducirlo y no se guarda.' },
+
+  // Home zones
+  zoneProtection: { en: 'High-stakes protection', es: 'Protección de alto riesgo' },
+  zoneLive: { en: 'Live translation & ordering', es: 'Traducción en vivo y pedidos' },
+  zoneAssists: { en: 'Daily quick assists', es: 'Asistencias rápidas del día' },
+
+  // Zone launchers
+  protectTitle: { en: 'Ambient Protect', es: 'Protección Ambient' },
+  protectPitch: { en: 'Dignity HUD, rights & safety tools.', es: 'HUD de dignidad, derechos y seguridad.' },
+  e911Title: { en: '911 Bridge', es: 'Puente 911' },
+  e911Pitch: { en: 'Emergency call prep, bilingual.', es: 'Preparación bilingüe para emergencias.' },
+  driveThruTitle: { en: 'Drive-Thru Quick-Pass', es: 'Autoservicio Rápido' },
+  driveThruPitch: { en: 'Order in Spanish. Show it in English.', es: 'Pide en español. Muéstralo en inglés.' },
+  tableTitle: { en: 'Ambient Table', es: 'Mesa Ambient' },
+  tablePitch: { en: 'Local menus & maps, made easy.', es: 'Menús y mapas locales, fácil.' },
+
+  // Drive-Thru HUD
+  dtEmptyTitle: { en: 'Tap the mic and order in Spanish', es: 'Toca el micrófono y pide en español' },
+  dtEmptyHint: { en: 'Your order appears here in big English text — point it at the speaker.', es: 'Tu pedido aparece aquí en inglés grande — apúntalo al altavoz.' },
+  dtPredictor: { en: 'Quick replies', es: 'Respuestas rápidas' },
+  dtListening: { en: 'Listening… tap to translate', es: 'Escuchando… toca para traducir' },
+
+  // Ambient Table
+  tableMapLabel: { en: 'Nearby (curated)', es: 'Cerca de ti (seleccionado)' },
+  tableBack: { en: 'All restaurants', es: 'Todos los restaurantes' },
 } satisfies Record<string, Bilingual>;
 
 export type UIKey = keyof typeof UI;

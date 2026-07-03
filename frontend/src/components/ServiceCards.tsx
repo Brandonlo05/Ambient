@@ -28,23 +28,23 @@ export function ServiceCards() {
       <h2 className="font-display text-xl font-medium text-ink sm:text-2xl">{t('servicesHeading')}</h2>
       <p className="mt-1 text-sm text-ink-muted">{t('servicesSub')}</p>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
         {SERVICE_CARDS.map((card) => (
           <button
             key={card.id}
             type="button"
             onClick={() => setOpen(card)}
             className="
-              group flex min-h-[112px] flex-col items-start justify-between rounded-2xl border-hairline
-              bg-obsidian-raised p-4 text-left shadow-card transition-all duration-300 ease-gentle
+              group flex min-h-[92px] flex-col items-start justify-between rounded-2xl border-hairline
+              bg-obsidian-raised p-3 text-left shadow-card transition-all duration-300 ease-gentle
               hover:-translate-y-0.5 hover:shadow-glow active:scale-[0.98]
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
             "
           >
-            <span className="text-2xl" aria-hidden="true">{card.icon}</span>
-            <span className="mt-3">
-              <span className="block text-sm font-semibold text-ink">{card.label[lang]}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-ink-faint line-clamp-2">
+            <span className="text-xl" aria-hidden="true">{card.icon}</span>
+            <span className="mt-2">
+              <span className="block text-[13px] font-semibold leading-snug text-ink">{card.label[lang]}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-ink-faint line-clamp-1 sm:line-clamp-2">
                 {card.phrase[lang]}
               </span>
             </span>

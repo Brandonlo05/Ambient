@@ -62,11 +62,24 @@ export default {
         button: '0 0 0 1px rgba(203,165,106,0.55), 0 10px 30px rgba(203,165,106,0.18)',
         // Glassmorphism edge
         glass: '0 1px 0 0 rgba(255,255,255,0.06) inset, 0 20px 50px rgba(0,0,0,0.6)',
+        // Layered glass: inner sheen + gold hairline underlight + deep drop
+        'glass-deep':
+          '0 1px 0 0 rgba(255,255,255,0.05) inset, 0 -1px 0 0 rgba(203,165,106,0.06) inset, 0 24px 60px rgba(0,0,0,0.65)',
+        // Warm ruby/amber backlight for the protection zone (not a red outline)
+        'backlight-ruby':
+          '0 0 0 1px rgba(224,120,60,0.28), 0 8px 40px -8px rgba(224,80,40,0.25), 0 0 60px -20px rgba(224,162,60,0.30)',
+      },
+      backgroundImage: {
+        // Top-lit ceramic depth for glass cards
+        'card-sheen':
+          'linear-gradient(160deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.012) 38%, transparent 70%)',
+        'gold-text': 'linear-gradient(115deg, #E4C892 0%, #CBA56A 45%, #9C7E4C 100%)',
       },
       animation: {
         'fade-in': 'fade-in 0.45s ease-out forwards',
         'fade-in-up': 'fade-in-up 0.55s cubic-bezier(0.4,0,0.2,1) forwards',
         'glow-pulse': 'glow-pulse 2.6s ease-in-out infinite',
+        'glow-pulse-ruby': 'glow-pulse-ruby 2.8s ease-in-out infinite',
         'spin-gentle': 'spin 1.4s linear infinite',
         'scale-in': 'scale-in 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards',
         // One-time gold sheen sweep when a fresh translation arrives.
@@ -98,6 +111,10 @@ export default {
         'glow-pulse': {
           '0%, 100%': { boxShadow: '0 0 0 1px rgba(203,165,106,0.45), 0 0 22px rgba(203,165,106,0.12)' },
           '50%': { boxShadow: '0 0 0 1px rgba(203,165,106,0.65), 0 0 38px rgba(203,165,106,0.28)' },
+        },
+        'glow-pulse-ruby': {
+          '0%, 100%': { boxShadow: '0 0 0 1px rgba(224,120,60,0.25), 0 0 24px -6px rgba(224,80,40,0.18)' },
+          '50%': { boxShadow: '0 0 0 1px rgba(224,120,60,0.45), 0 0 44px -8px rgba(224,80,40,0.38)' },
         },
         shimmer: {
           '0%': { backgroundPosition: '-120% 0' },

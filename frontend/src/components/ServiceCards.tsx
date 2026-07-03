@@ -25,23 +25,27 @@ export function ServiceCards() {
 
   return (
     <section aria-label={t('servicesHeading')}>
-      <h2 className="font-display text-xl font-medium text-ink sm:text-2xl">{t('servicesHeading')}</h2>
-      <p className="mt-1 text-sm text-ink-muted">{t('servicesSub')}</p>
+      {/* Single explainer line — the zone label above already announces the section. */}
+      <p className="text-sm text-ink-muted">{t('servicesSub')}</p>
 
-      <div className="mt-5 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
         {SERVICE_CARDS.map((card) => (
           <button
             key={card.id}
             type="button"
             onClick={() => setOpen(card)}
             className="
-              group flex min-h-[92px] flex-col items-start justify-between rounded-2xl border-hairline
-              bg-obsidian-raised p-3 text-left shadow-card transition-all duration-300 ease-gentle
-              hover:-translate-y-0.5 hover:shadow-glow active:scale-[0.98]
+              group flex min-h-[92px] flex-col items-start justify-between rounded-2xl border border-white/[0.06]
+              bg-neutral-950/40 bg-card-sheen p-3.5 text-left shadow-glass-deep backdrop-blur-xl
+              transition-all duration-300 ease-gentle
+              hover:-translate-y-0.5 hover:border-accent/25 hover:shadow-glow active:scale-[0.98]
               focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
             "
           >
-            <span className="text-xl" aria-hidden="true">{card.icon}</span>
+            {/* Fixed icon box so every emoji sits on the same optical grid */}
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/[0.04] text-lg" aria-hidden="true">
+              {card.icon}
+            </span>
             <span className="mt-2">
               <span className="block text-[13px] font-semibold leading-snug text-ink">{card.label[lang]}</span>
               <span className="mt-0.5 block text-[11px] leading-snug text-ink-faint line-clamp-1 sm:line-clamp-2">

@@ -9,7 +9,13 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i18n';
+import { useNationalTheme } from './hooks/useNationalTheme';
+import type { NationTheme } from './data/nationalThemes';
+import { AmbientMark } from './components/AmbientMark';
+import { BootReveal } from './components/BootReveal';
+import { ThemeSelector } from './components/ThemeSelector';
 import { LanguageToggle } from './components/LanguageToggle';
 import { ServiceCards } from './components/ServiceCards';
 import { PhoneCallMode } from './components/PhoneCallMode';
@@ -59,14 +65,16 @@ interface LauncherCardProps {
   pulse?: boolean;
 }
 
-/** Compact glass launcher card shared by Zones 1 and 2. */
+/** Compact layered-glass launcher card shared by Zones 1 and 2. */
 function LauncherCard({ icon: Icon, title, pitch, tone, onOpen, pulse = false }: LauncherCardProps) {
   const chip =
     tone === 'siren' ? 'bg-siren/10 text-siren' : 'bg-accent/10 text-accent';
+  // Zone 1 gets a warm ruby/amber BACKLIGHT (not a red outline); Zone 2 gets
+  // the sophisticated gold hover glow.
   const ring =
     tone === 'siren'
-      ? 'border-siren/20 hover:shadow-glow-siren'
-      : 'border-white/[0.08] hover:shadow-glow';
+      ? 'border-amber/15 shadow-[0_0_40px_-18px_rgba(224,120,60,0.18)] hover:shadow-backlight-ruby'
+      : 'border-white/[0.08] hover:border-accent/30 hover:shadow-glow';
 
   return (
     <button
@@ -74,10 +82,10 @@ function LauncherCard({ icon: Icon, title, pitch, tone, onOpen, pulse = false }:
       onClick={onOpen}
       className={`
         group flex min-h-[112px] flex-col items-start justify-between rounded-3xl border
-        bg-neutral-950/40 p-4 text-left backdrop-blur-xl shadow-card
-        transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98]
+        bg-neutral-950/40 bg-card-sheen p-4 text-left backdrop-blur-xl shadow-glass-deep
+        transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 active:scale-[0.98]
         focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent
-        ${ring} ${pulse ? 'animate-glow-pulse' : ''}
+        ${ring} ${pulse ? 'animate-glow-pulse-ruby' : ''}
       `}
     >
       <span className={`flex h-10 w-10 items-center justify-center rounded-2xl ${chip}`}>
@@ -91,8 +99,33 @@ function LauncherCard({ icon: Icon, title, pitch, tone, onOpen, pulse = false }:
   );
 }
 
+/**
+ * National blend layer: two soft radial auras behind the obsidian glass,
+ * crossfading when the user selects a nation. The tint reads through every
+ * card's backdrop blur — integrated, never a flag repaint.
+ */
+function NationalBlendLayer({ nation }: { nation: NationTheme }) {
+  return (
+    <AnimatePresence>
+      <motion.div
+        key={nation.id}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{
+          backgroundImage: `radial-gradient(ellipse 90% 50% at 50% -10%, rgb(${nation.a} / ${nation.opacity}) 0%, transparent 60%), radial-gradient(ellipse 70% 40% at 50% 110%, rgb(${nation.b} / ${nation.opacity * 0.6}) 0%, transparent 60%)`,
+        }}
+      />
+    </AnimatePresence>
+  );
+}
+
 function Screen() {
   const { t } = useI18n();
+  const { nation, setNation, nations } = useNationalTheme();
   const [callOpen, setCallOpen] = useState(false);
   const [bridgeOpen, setBridgeOpen] = useState(false);
   const [protectOpen, setProtectOpen] = useState(false);
@@ -107,23 +140,25 @@ function Screen() {
 
   return (
     <div className="relative min-h-dvh">
+      <NationalBlendLayer nation={nation} />
+      <BootReveal />
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 safe-top safe-bottom sm:px-6">
-        {/* Header: brand + language toggle */}
-        <header className="flex items-center justify-between pt-6">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-obsidian-raised shadow-glow">
-              <span className="font-display text-lg font-semibold text-accent-soft">A</span>
-            </span>
-            <span className="font-display text-xl font-semibold tracking-tight text-ink">Ambient</span>
+        {/* Header: centered brand lockup, controls beneath */}
+        <header className="pt-6">
+          <div className="flex flex-col items-center gap-1.5">
+            <AmbientMark size={44} className="drop-shadow-[0_0_18px_rgba(203,165,106,0.35)]" />
+            <span className="text-gold font-display text-2xl font-semibold tracking-tight">Ambient</span>
+            <p className="text-sm text-ink-faint">{t('brandTagline')}</p>
           </div>
-          <LanguageToggle />
+          <div className="mt-3 flex items-center justify-end gap-2">
+            <ThemeSelector nation={nation} nations={nations} onSelect={setNation} />
+            <LanguageToggle />
+          </div>
         </header>
-
-        <p className="mt-2 text-sm text-ink-faint">{t('brandTagline')}</p>
 
         <motion.div variants={zoneStagger} initial="hidden" animate="show" className="flex flex-1 flex-col">
           {/* ZONE 1 — High-stakes protection */}
-          <motion.section variants={zoneItem} className="mt-7" aria-label={t('zoneProtection')}>
+          <motion.section variants={zoneItem} className="mt-6" aria-label={t('zoneProtection')}>
             <ZoneLabel>{t('zoneProtection')}</ZoneLabel>
             <div className="grid grid-cols-2 gap-3">
               <LauncherCard

@@ -80,6 +80,10 @@ export const UI = {
   // Ambient Table
   tableMapLabel: { en: 'Nearby (curated)', es: 'Cerca de ti (seleccionado)' },
   tableBack: { en: 'All restaurants', es: 'Todos los restaurantes' },
+
+  // National theme selector
+  themeSelectorAria: { en: 'Choose a national theme', es: 'Elige un tema nacional' },
+  themeDefault: { en: 'Your colors', es: 'Tus colores' },
 } satisfies Record<string, Bilingual>;
 
 export type UIKey = keyof typeof UI;

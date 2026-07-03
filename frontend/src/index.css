@@ -13,11 +13,8 @@
     min-height: 100dvh;
     font-size: 17px;
     line-height: 1.55;
-    /* Obsidian depth: a faint warm-gold aura top and bottom */
-    background-image:
-      radial-gradient(ellipse 90% 50% at 50% -10%, rgba(203, 165, 106, 0.10) 0%, transparent 60%),
-      radial-gradient(ellipse 70% 40% at 50% 110%, rgba(203, 165, 106, 0.05) 0%, transparent 60%);
-    background-attachment: fixed;
+    /* The obsidian aura now lives in App's national blend layer so it can
+       crossfade between the default gold and a selected nation's colors. */
   }
 
   ::selection {
@@ -37,6 +34,14 @@
   /* Hairline obsidian border */
   .border-hairline {
     border: 1px solid theme('colors.obsidian.hairline');
+  }
+
+  /* Polished champagne-gold gradient text (wordmark) */
+  .text-gold {
+    background-image: linear-gradient(115deg, #e4c892 0%, #cba56a 45%, #9c7e4c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 }
 

@@ -62,6 +62,7 @@ export async function translateAudio(
       transcription: result.transcription,
       translation: result.translation,
       culturalNotes: result.culturalNotes,
+      speech: result.speech,
     };
 
     res.json(responseBody);

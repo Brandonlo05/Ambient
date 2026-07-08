@@ -28,12 +28,23 @@ export interface TranslationRequestFields {
   targetLang?: LangCode;
 }
 
+/**
+ * Synthesized speech for a translation. Present ONLY when a real TTS provider
+ * produced audio — never a placeholder. `base64` is the raw audio payload.
+ */
+export interface TranslationSpeech {
+  format: 'mp3' | 'wav';
+  base64: string;
+}
+
 export interface TranslationResponse {
   sourceLang: LangCode;
   targetLang: LangCode;
   transcription: string;
   translation: string;
   culturalNotes?: string;
+  /** Cloud TTS audio of `translation`. Absent unless TTS_PROVIDER produced it. */
+  speech?: TranslationSpeech;
 }
 
 export interface ApiErrorResponse {
@@ -52,4 +63,5 @@ export interface TranslationResult {
   transcription: string;
   translation: string;
   culturalNotes?: string;
+  speech?: TranslationSpeech;
 }

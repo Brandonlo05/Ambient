@@ -33,7 +33,7 @@ export function endonym(code: LangCode): string {
   return code === 'en' ? 'English' : 'Español';
 }
 
-/** Per-language UI strings for a bridge pane, shown in that side's own language. */
+/** Per-language UI strings for a bridge turn, shown in that person's own language. */
 export interface PaneStrings {
   tapToSpeak: string;
   listening: string;
@@ -44,6 +44,12 @@ export interface PaneStrings {
   noSpeech: string;
   retry: string;
   waiting: string;
+  /** Pass-the-phone flow. */
+  yourTurn: string;
+  speakHint: string;
+  theySaid: string;
+  flipAndPass: string;
+  passHint: string;
 }
 
 export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
@@ -57,6 +63,11 @@ export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
     noSpeech: 'We didn’t catch that. Please try again.',
     retry: 'Try again',
     waiting: 'Waiting for the other person…',
+    yourTurn: 'Your turn',
+    speakHint: 'Tap and speak naturally.',
+    theySaid: 'They said',
+    flipAndPass: 'Flip & pass phone',
+    passHint: 'Hand the phone to the other person',
   },
   es: {
     tapToSpeak: 'Toca para hablar',
@@ -68,5 +79,10 @@ export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
     noSpeech: 'No te escuchamos. Inténtalo de nuevo.',
     retry: 'Reintentar',
     waiting: 'Esperando a la otra persona…',
+    yourTurn: 'Tu turno',
+    speakHint: 'Toca y habla con naturalidad.',
+    theySaid: 'Dijeron',
+    flipAndPass: 'Voltear y pasar el teléfono',
+    passHint: 'Entrega el teléfono a la otra persona',
   },
 };

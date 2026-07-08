@@ -20,6 +20,17 @@ const envSchema = z
     OPENAI_API_KEY: z.string().optional(),
     OPENAI_STT_MODEL: z.string().default('whisper-1'),
     WHISPER_LANGUAGE: z.string().default('es'),
+    // Cloud text-to-speech. `none` = frontend uses native speechSynthesis.
+    // `groq`/`openai` = server synthesizes audio and returns it inline.
+    TTS_PROVIDER: z.enum(['none', 'groq', 'openai']).default('none'),
+    // Groq TTS = Orpheus (English/Arabic only, and requires one-time terms
+    // acceptance in the Groq console). No Spanish model as of this writing, so
+    // `none` (native on-device voice) is the honest default for the EN↔ES pilot.
+    GROQ_TTS_MODEL: z.string().default('canopylabs/orpheus-v1-english'),
+    GROQ_TTS_VOICE: z.string().default('tara'),
+    // OpenAI TTS is multilingual (covers en + es) — the recommended cloud path.
+    OPENAI_TTS_MODEL: z.string().default('gpt-4o-mini-tts'),
+    OPENAI_TTS_VOICE: z.string().default('alloy'),
     // Anthropic (Claude) cultural translation. Server-side only — never exposed.
     ANTHROPIC_API_KEY: z.string().min(1, 'ANTHROPIC_API_KEY is required'),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
@@ -38,6 +49,21 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['OPENAI_API_KEY'],
         message: 'OPENAI_API_KEY is required when STT_PROVIDER=openai',
+      });
+    }
+    // TTS providers reuse the same vendor keys as STT.
+    if (data.TTS_PROVIDER === 'groq' && !data.GROQ_API_KEY?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['GROQ_API_KEY'],
+        message: 'GROQ_API_KEY is required when TTS_PROVIDER=groq',
+      });
+    }
+    if (data.TTS_PROVIDER === 'openai' && !data.OPENAI_API_KEY?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['OPENAI_API_KEY'],
+        message: 'OPENAI_API_KEY is required when TTS_PROVIDER=openai',
       });
     }
   });

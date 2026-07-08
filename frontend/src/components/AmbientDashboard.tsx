@@ -29,7 +29,9 @@ import { usePanicLock } from '../hooks/usePanicLock';
  * slide-to-confirm ICE Panic Lock that runs the honest best-effort local purge
  * (see usePanicLock) and flashes the screen to confirm.
  */
-type Mode = 'split-hud' | 'sanctuary-map' | 'legal-navigator';
+type Mode = 'split-hud' | 'legal-navigator';
+/** Sub-views inside the Legal tab. */
+type LegalView = 'guide' | 'map';
 
 interface AmbientDashboardProps {
   open: boolean;
@@ -38,14 +40,21 @@ interface AmbientDashboardProps {
   initialEmergency?: boolean;
 }
 
+// Corporate-neutral top navigation. The Community Resource Map (formerly
+// "Sanctuary") is tucked inside the Legal tab as a discreet sub-view.
 const MODES: { id: Mode; label: string; icon: typeof Users }[] = [
   { id: 'split-hud', label: 'Dignity HUD', icon: Users },
-  { id: 'sanctuary-map', label: 'Sanctuary', icon: MapIcon },
   { id: 'legal-navigator', label: 'Legal', icon: Scale },
+];
+
+const LEGAL_VIEWS: { id: LegalView; label: string; icon: typeof Scale }[] = [
+  { id: 'guide', label: 'Legal Guide', icon: Scale },
+  { id: 'map', label: 'Community Resource Map', icon: MapIcon },
 ];
 
 export function AmbientDashboard({ open, onClose, initialEmergency = false }: AmbientDashboardProps) {
   const [mode, setMode] = useState<Mode>('split-hud');
+  const [legalView, setLegalView] = useState<LegalView>('guide');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [gpsOn, setGpsOn] = useState<boolean | null>(null);
   const { isPurging, executePurge } = usePanicLock();
@@ -134,8 +143,33 @@ export function AmbientDashboard({ open, onClose, initialEmergency = false }: Am
             className="absolute inset-0 overflow-y-auto"
           >
             {mode === 'split-hud' && <SplitHUDMirror />}
-            {mode === 'sanctuary-map' && <SanctuaryMap />}
-            {mode === 'legal-navigator' && <ZeroTraceNavigator />}
+            {mode === 'legal-navigator' && (
+              <div className="flex h-full flex-col">
+                {/* Discreet secondary switch: Legal Guide ⇄ Community Resource Map */}
+                <div className="flex gap-1 border-b border-white/5 bg-neutral-950/30 p-2">
+                  {LEGAL_VIEWS.map((v) => {
+                    const Icon = v.icon;
+                    const active = legalView === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setLegalView(v.id)}
+                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          active ? 'bg-white/[0.06] text-accent ring-1 ring-accent/30' : 'text-ink-muted hover:text-ink'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        {v.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  {legalView === 'guide' ? <ZeroTraceNavigator /> : <SanctuaryMap />}
+                </div>
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
       </main>

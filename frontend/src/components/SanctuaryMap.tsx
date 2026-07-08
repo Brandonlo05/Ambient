@@ -36,6 +36,9 @@ export function SanctuaryMap() {
     <div className="relative flex h-full flex-col">
       {/* Stylized dark map canvas */}
       <div className="relative flex-1 overflow-hidden">
+        <p className="absolute left-3 top-3 z-10 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">
+          Local Info Center
+        </p>
         <div
           className="absolute inset-0"
           style={{

@@ -7,12 +7,19 @@ export interface HealthResponse {
   version: string;
 }
 
+/** Cloud TTS audio of a translation. Absent unless the server produced it. */
+export interface TranslationSpeech {
+  format: 'mp3' | 'wav';
+  base64: string;
+}
+
 export interface TranslationResponse {
   sourceLang: LangCode;
   targetLang: LangCode;
   transcription: string;
   translation: string;
   culturalNotes?: string;
+  speech?: TranslationSpeech;
 }
 
 export interface ApiErrorResponse {

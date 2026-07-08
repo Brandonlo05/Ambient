@@ -1,5 +1,7 @@
 import { transcribeAudio } from './whisper.service.js';
 import { translateWithCulturalContext } from './claude.service.js';
+import { synthesizeSpeech } from './tts.service.js';
+import { env } from '../config/env.js';
 import type { LangCode, TranslationResult } from '../types/api.types.js';
 
 /**
@@ -31,9 +33,21 @@ export async function processAudioTranslation(
   );
   console.log(`[pipeline] translation done in ${Date.now() - t1}ms`);
 
+  // Step 3 (optional) — cloud TTS of the translation. Never blocks: on any
+  // failure `speech` is undefined and the client falls back to native voice.
+  let speech: TranslationResult['speech'];
+  if (env.TTS_PROVIDER !== 'none') {
+    const t2 = Date.now();
+    speech = await synthesizeSpeech(translation, targetLang);
+    console.log(
+      `[pipeline] step 3/3 tts ${env.TTS_PROVIDER} ${targetLang}: ${speech ? `${Date.now() - t2}ms` : 'unavailable'}`,
+    );
+  }
+
   return {
     transcription,
     translation,
     culturalNotes,
+    speech,
   };
 }

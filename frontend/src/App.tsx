@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Car,
@@ -9,10 +9,10 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
-import { AnimatePresence } from 'framer-motion';
 import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i18n';
 import { useNationalTheme } from './hooks/useNationalTheme';
-import type { NationTheme } from './data/nationalThemes';
+import { NationalBlendLayer } from './components/NationalBlendLayer';
+import { OnboardingFlow, type UserPriority } from './components/OnboardingFlow';
 import { AmbientMark } from './components/AmbientMark';
 import { BootReveal } from './components/BootReveal';
 import { ThemeSelector } from './components/ThemeSelector';
@@ -99,31 +99,7 @@ function LauncherCard({ icon: Icon, title, pitch, tone, onOpen, pulse = false }:
   );
 }
 
-/**
- * National blend layer: two soft radial auras behind the obsidian glass,
- * crossfading when the user selects a nation. The tint reads through every
- * card's backdrop blur — integrated, never a flag repaint.
- */
-function NationalBlendLayer({ nation }: { nation: NationTheme }) {
-  return (
-    <AnimatePresence>
-      <motion.div
-        key={nation.id}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10"
-        style={{
-          backgroundImage: `radial-gradient(ellipse 90% 50% at 50% -10%, rgb(${nation.a} / ${nation.opacity}) 0%, transparent 60%), radial-gradient(ellipse 70% 40% at 50% 110%, rgb(${nation.b} / ${nation.opacity * 0.6}) 0%, transparent 60%)`,
-        }}
-      />
-    </AnimatePresence>
-  );
-}
-
-function Screen() {
+function Screen({ initialPriority = null }: { initialPriority?: UserPriority | null }) {
   const { t } = useI18n();
   const { nation, setNation, nations } = useNationalTheme();
   const [callOpen, setCallOpen] = useState(false);
@@ -137,6 +113,16 @@ function Screen() {
     setProtectEmergency(emergency);
     setProtectOpen(true);
   };
+
+  // Deep-link the onboarding "shield" choice: open the matching surface once,
+  // immediately after onboarding completes (undefined on normal loads).
+  useEffect(() => {
+    if (!initialPriority) return;
+    if (initialPriority === 'protection') openProtect(false);
+    else if (initialPriority === 'commerce') setDriveThruOpen(true);
+    else if (initialPriority === 'bridge') setBridgeOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="relative min-h-dvh">
@@ -239,10 +225,43 @@ function Screen() {
   );
 }
 
+/**
+ * First-run gate. Onboarding blocks the dashboard until `ambient-onboarded` is
+ * set. On completion we read the persisted shield choice and deep-link into the
+ * matching surface. A Panic Lock purge clears localStorage → onboarding returns
+ * on next load (an intentional reset).
+ */
+function Root() {
+  const [onboarded, setOnboarded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ambient-onboarded') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [deepLink, setDeepLink] = useState<UserPriority | null>(null);
+
+  const handleComplete = () => {
+    let priority: UserPriority | null = null;
+    try {
+      const raw = localStorage.getItem('ambient-priority');
+      if (raw === 'protection' || raw === 'commerce' || raw === 'bridge') priority = raw;
+      localStorage.setItem('ambient-onboarded', 'true');
+    } catch {
+      /* best-effort */
+    }
+    setDeepLink(priority);
+    setOnboarded(true);
+  };
+
+  if (!onboarded) return <OnboardingFlow onComplete={handleComplete} />;
+  return <Screen initialPriority={deepLink} />;
+}
+
 function App() {
   return (
     <I18nProvider>
-      <Screen />
+      <Root />
     </I18nProvider>
   );
 }

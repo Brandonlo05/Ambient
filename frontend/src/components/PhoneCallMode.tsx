@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { translateAudio, ApiClientError } from '../api/client';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
+import { useSpeech } from '../hooks/useSpeech';
 import { useI18n } from '../i18n';
 import { WaveformCanvas } from './WaveformCanvas';
 import type { TranslationResult } from '../types/api.types';
@@ -26,6 +28,7 @@ interface PhoneCallModeProps {
 export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
   const { t } = useI18n();
   const { startRecording, stopRecording, getStream } = useAudioRecorder();
+  const { speak, stop: stopSpeech, muted, toggleMuted } = useSpeech();
 
   const [phase, setPhase] = useState<Phase>('ready');
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -55,6 +58,7 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
     setErrorMsg(null);
     setResult(null);
     setSeconds(0);
+    stopSpeech();
     await startRecording();
     const s = getStream();
     if (!s) {
@@ -65,7 +69,7 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
     }
     setStream(s);
     setPhase('listening');
-  }, [startRecording, getStream, t]);
+  }, [startRecording, getStream, stopSpeech, t]);
 
   const endAndTranslate = useCallback(async () => {
     setStream(null); // tears down the waveform AudioContext
@@ -82,18 +86,20 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
       const res = await translateAudio(blob);
       setResult(res);
       setPhase('result');
+      speak(res); // auto-speak, tuned to the onboarding VoiceProfile (via useSpeech)
     } catch (err) {
       setPhase('error');
       setErrorMsg(err instanceof ApiClientError ? err.message : t('errNetwork'));
     }
-  }, [stopRecording, t]);
+  }, [stopRecording, speak, t]);
 
   const handleClose = useCallback(async () => {
     setStream(null);
+    stopSpeech();
     // Release the mic if a recording is still live.
     await stopRecording().catch(() => null);
     onClose();
-  }, [stopRecording, onClose]);
+  }, [stopRecording, stopSpeech, onClose]);
 
   if (!open) return null;
 
@@ -117,7 +123,17 @@ export function PhoneCallMode({ open, onClose }: PhoneCallModeProps) {
       aria-modal="true"
       aria-label={t('callTitle')}
     >
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 safe-top safe-bottom">
+      <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 safe-top safe-bottom">
+        {/* Mute toggle for the spoken translation (shared voice profile) */}
+        <button
+          type="button"
+          onClick={toggleMuted}
+          aria-label={muted ? 'Unmute translation voice' : 'Mute translation voice'}
+          aria-pressed={muted}
+          className={`absolute right-1 top-4 rounded-full p-2 transition-colors ${muted ? 'text-ink-faint' : 'text-accent'} hover:text-ink`}
+        >
+          {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+        </button>
         {/* Call header: contact identity + live status */}
         <div className="flex flex-col items-center pt-10 text-center">
           <div

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Car, Loader2, Mic, Square, X } from 'lucide-react';
+import { Car, Loader2, Mic, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { translateAudio, ApiClientError } from '../api/client';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
+import { useSpeech } from '../hooks/useSpeech';
 import { useI18n } from '../i18n';
 import { CASHIER_PROMPTS } from '../data/orderingData';
 import type { CashierPrompt } from '../types/ordering';
+import type { TranslationResponse } from '../types/api.types';
 
 type DriveThruPhase = 'idle' | 'listening' | 'processing' | 'error';
 
@@ -32,6 +34,7 @@ const CATEGORY_LABEL: Record<CashierPrompt['category'], string> = {
 export function DriveThruHUD({ open, onClose }: DriveThruHUDProps) {
   const { t } = useI18n();
   const { startRecording, stopRecording, getStream } = useAudioRecorder();
+  const { speak, stop: stopSpeech, muted, toggleMuted } = useSpeech();
 
   const [phase, setPhase] = useState<DriveThruPhase>('idle');
   const [board, setBoard] = useState<string | null>(null);
@@ -64,6 +67,7 @@ export function DriveThruHUD({ open, onClose }: DriveThruHUDProps) {
         setBoard(res.translation);
         setBoardEs(res.transcription);
         setPhase('idle');
+        speak(res); // say the English order aloud, tuned to the VoiceProfile
       } catch (err) {
         setPhase('error');
         setErrorMsg(err instanceof ApiClientError ? err.message : t('errNetwork'));
@@ -72,25 +76,38 @@ export function DriveThruHUD({ open, onClose }: DriveThruHUDProps) {
     }
 
     setErrorMsg(null);
+    stopSpeech();
     setPhase('listening');
     await startRecording();
     if (!getStream()) {
       setPhase('error');
       setErrorMsg(t('errMic'));
     }
-  }, [phase, startRecording, stopRecording, getStream, t]);
+  }, [phase, startRecording, stopRecording, getStream, speak, stopSpeech, t]);
 
-  const onPredictor = useCallback((prompt: CashierPrompt) => {
-    setBoard(prompt.labelEn);
-    setBoardEs(prompt.labelEs);
-    setErrorMsg(null);
-    navigator.vibrate?.([10]);
-  }, []);
+  const onPredictor = useCallback(
+    (prompt: CashierPrompt) => {
+      setBoard(prompt.labelEn);
+      setBoardEs(prompt.labelEs);
+      setErrorMsg(null);
+      navigator.vibrate?.([10]);
+      // Speak the English reply aloud through the same tuned voice profile.
+      const spoken: TranslationResponse = {
+        sourceLang: 'es',
+        targetLang: 'en',
+        transcription: prompt.labelEs,
+        translation: prompt.labelEn,
+      };
+      speak(spoken);
+    },
+    [speak],
+  );
 
   const handleClose = useCallback(async () => {
+    stopSpeech();
     await stopRecording().catch(() => null);
     onClose();
-  }, [stopRecording, onClose]);
+  }, [stopRecording, stopSpeech, onClose]);
 
   if (!open) return null;
 
@@ -109,9 +126,20 @@ export function DriveThruHUD({ open, onClose }: DriveThruHUDProps) {
           </span>
           <span className="font-display text-base font-semibold text-ink">{t('driveThruTitle')}</span>
         </div>
-        <button type="button" onClick={handleClose} aria-label={t('callClose')} className="rounded-full p-1.5 text-ink-faint hover:text-ink">
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={toggleMuted}
+            aria-label={muted ? 'Unmute translation voice' : 'Mute translation voice'}
+            aria-pressed={muted}
+            className={`rounded-full p-1.5 transition-colors ${muted ? 'text-ink-faint' : 'text-accent'} hover:text-ink`}
+          >
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </button>
+          <button type="button" onClick={handleClose} aria-label={t('callClose')} className="rounded-full p-1.5 text-ink-faint hover:text-ink">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </header>
 
       {/* Order Board — massive, hyper-legible, point-out-the-window */}

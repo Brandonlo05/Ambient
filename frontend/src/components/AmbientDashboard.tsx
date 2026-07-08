@@ -20,6 +20,8 @@ import { SanctuaryMap } from './SanctuaryMap';
 import { ZeroTraceNavigator } from './ZeroTraceNavigator';
 import { EmergencyBridge } from './EmergencyBridge';
 import { usePanicLock } from '../hooks/usePanicLock';
+import { useNationalTheme } from '../hooks/useNationalTheme';
+import { isLatinoNation } from '../data/nationalThemes';
 
 /**
  * AmbientDashboard — the Protect-layer master container.
@@ -58,6 +60,8 @@ export function AmbientDashboard({ open, onClose, initialEmergency = false }: Am
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [gpsOn, setGpsOn] = useState<boolean | null>(null);
   const { isPurging, executePurge } = usePanicLock();
+  const { nation } = useNationalTheme();
+  const brand = isLatinoNation(nation.id) ? 'Ambiente' : 'Ambient';
 
   // Home-screen "911 Bridge" entry: open straight into the emergency overlay.
   useEffect(() => {
@@ -84,7 +88,7 @@ export function AmbientDashboard({ open, onClose, initialEmergency = false }: Am
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 shadow-glow">
               <span className="font-display text-sm font-semibold text-accent-soft">A</span>
             </span>
-            <span className="font-display text-base font-semibold tracking-tight">Ambient Protect</span>
+            <span className="font-display text-base font-semibold tracking-tight">{brand} Protect</span>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-ink-faint hover:text-ink">
             <X className="h-5 w-5" />

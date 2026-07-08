@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeftRight, Loader2, Mic, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeftRight, Forward, Loader2, Mic, Square, Volume2, VolumeX, X } from 'lucide-react';
 import { translateAudio, ApiClientError } from '../api/client';
 import { useAudioRecorder } from '../hooks/useAudioRecorder';
 import { useSpeech } from '../hooks/useSpeech';
@@ -51,6 +51,8 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const speakerLang: LangCode = currentTurn === 'user1' ? user1Lang : user2Lang;
   const listenerLang: LangCode = currentTurn === 'user1' ? user2Lang : user1Lang;
@@ -69,8 +71,48 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
       setResult(null);
       setStream(null);
       setErrorMsg(null);
+      setCountdown(null);
     }
   }, [open]);
+
+  const clearCountdown = useCallback(() => {
+    if (countdownTimer.current) {
+      clearInterval(countdownTimer.current);
+      countdownTimer.current = null;
+    }
+  }, []);
+
+  const flipAndPass = useCallback(() => {
+    clearCountdown();
+    setCountdown(null);
+    stopSpeech();
+    setCurrentTurn((t) => (t === 'user1' ? 'user2' : 'user1'));
+    setPhase('ready');
+    setErrorMsg(null);
+  }, [clearCountdown, stopSpeech]);
+
+  // 3-2-1 handoff: auto-flips to the other person unless they hit Wait.
+  const startHandoffCountdown = useCallback(() => {
+    clearCountdown();
+    setCountdown(3);
+    countdownTimer.current = setInterval(() => {
+      setCountdown((c) => {
+        if (c === null) return null;
+        if (c <= 1) {
+          clearCountdown();
+          navigator.vibrate?.([20, 40, 20]); // haptic handoff pulse
+          flipAndPass();
+          return null;
+        }
+        return c - 1;
+      });
+    }, 1000);
+  }, [clearCountdown, flipAndPass]);
+
+  const cancelCountdown = useCallback(() => {
+    clearCountdown();
+    setCountdown(null);
+  }, [clearCountdown]);
 
   const beginListening = useCallback(async () => {
     setErrorMsg(null);
@@ -109,18 +151,12 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
       setResult(turnResult);
       setPhase('result');
       speak(res); // auto-speak the translation aloud (mute toggle in header)
+      startHandoffCountdown(); // 3-2-1 → auto pass
     } catch (err) {
       setPhase('error');
       setErrorMsg(err instanceof ApiClientError ? err.message : strings.netError);
     }
-  }, [stopRecording, speakerLang, listenerLang, currentTurn, speak, strings.noSpeech, strings.netError]);
-
-  const flipAndPass = useCallback(() => {
-    stopSpeech();
-    setCurrentTurn((t) => (t === 'user1' ? 'user2' : 'user1'));
-    setPhase('ready');
-    setErrorMsg(null);
-  }, [stopSpeech]);
+  }, [stopRecording, speakerLang, listenerLang, currentTurn, speak, startHandoffCountdown, strings.noSpeech, strings.netError]);
 
   const selectGuestLang = useCallback(
     (lang: BridgeLanguage) => {
@@ -144,10 +180,15 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
   }, [user2Lang]);
 
   const handleClose = useCallback(async () => {
+    clearCountdown();
+    setCountdown(null);
     stopSpeech();
     await stopRecording().catch(() => null);
     onClose();
-  }, [stopSpeech, stopRecording, onClose]);
+  }, [clearCountdown, stopSpeech, stopRecording, onClose]);
+
+  // Clear any running countdown timer on unmount.
+  useEffect(() => clearCountdown, [clearCountdown]);
 
   if (!open) return null;
 
@@ -268,7 +309,56 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
                 </button>
               )}
 
-              {phase === 'result' && (
+              {/* Result — auto-handoff countdown (Pass now / Wait escapes) */}
+              {phase === 'result' && countdown !== null && (
+                <div className="flex w-full max-w-md flex-col items-center gap-3">
+                  <div className="relative h-16 w-16">
+                    <svg viewBox="0 0 48 48" className="h-16 w-16 -rotate-90" aria-hidden="true">
+                      <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
+                      <motion.circle
+                        key="handoff-ring"
+                        cx="24"
+                        cy="24"
+                        r="20"
+                        fill="none"
+                        stroke="#CBA56A"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        strokeDasharray={2 * Math.PI * 20}
+                        initial={{ strokeDashoffset: 0 }}
+                        animate={{ strokeDashoffset: 2 * Math.PI * 20 }}
+                        transition={{ duration: 3, ease: 'linear' }}
+                      />
+                    </svg>
+                    <span className="absolute inset-0 flex items-center justify-center font-display text-2xl font-semibold tabular-nums text-accent">
+                      {countdown}
+                    </span>
+                  </div>
+                  <p className="text-center text-sm text-ink-muted" aria-live="polite">
+                    {PANE_STRINGS[listenerLang].preparingHandoff} {countdown}…
+                  </p>
+                  <div className="flex w-full gap-3">
+                    <button
+                      type="button"
+                      onClick={flipAndPass}
+                      className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-accent text-base font-bold text-obsidian shadow-button active:scale-[0.98]"
+                    >
+                      <Forward className="h-5 w-5" />
+                      {PANE_STRINGS[listenerLang].passNow}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelCountdown}
+                      className="min-h-[52px] flex-1 rounded-2xl border border-white/10 bg-white/[0.04] text-base font-semibold text-ink transition-colors hover:text-ink active:scale-[0.98]"
+                    >
+                      {PANE_STRINGS[listenerLang].wait}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Result — countdown cancelled: manual flip */}
+              {phase === 'result' && countdown === null && (
                 <button
                   type="button"
                   onClick={flipAndPass}
@@ -290,6 +380,16 @@ export function ConversationBridge({ open, onClose }: ConversationBridgeProps) {
       {phase === 'ready' && (
         <div className="border-t border-white/5 bg-obsidian-sunken/60 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
           <div className="mx-auto w-full max-w-xl">
+            {/* "Now speaking" mirrors the central instruction language exactly. */}
+            <div className="mb-2 flex items-center justify-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {strings.nowSpeaking}: {speakerLang === 'es' ? 'Español' : 'English'}
+              </span>
+            </div>
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+              {strings.guestLanguage}
+            </p>
             <LanguageTray activeCode={user2Lang} onSelect={selectGuestLang} disabled={false} />
             <div className="mt-2 flex items-center justify-center">
               <button

@@ -4,6 +4,7 @@ import { corsOrigins, env } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import transcribeRoutes from './routes/transcribe.routes.js';
 import translateRoutes from './routes/translate.routes.js';
+import documentRoutes from './routes/document.routes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler.js';
 
 // Matches Vercel preview/prod deploy URLs, e.g. https://ambient-abc123.vercel.app
@@ -36,6 +37,7 @@ export function createApp(): express.Application {
   app.use('/api/health', healthRoutes);
   app.use('/api/transcribe', transcribeRoutes);
   app.use('/api/translate', translateRoutes);
+  app.use('/api/document', documentRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
-import { LANG_NAMES, type LangCode, type TranslationResult } from '../types/api.types.js';
+import { LANG_NAMES, type DocumentResponse, type LangCode, type TranslationResult } from '../types/api.types.js';
 
 /**
  * Builds the cultural-translation system prompt for a given language pair. The
@@ -162,5 +162,100 @@ export async function translateWithCulturalContext(
       502,
       'CLAUDE_ERROR',
     );
+  }
+}
+
+// ── Document Advocate (Claude vision) ────────────────────────────────────────
+
+type ImageMediaType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
+
+function buildDocumentPrompt(targetLang: LangCode): string {
+  const target = LANG_NAMES[targetLang];
+  return `You are Ambient's Document Advocate. A person has photographed an official document (a school notice, government letter, bill, medical form, etc.) that they may not fully understand, possibly in a language they don't read well. Your job is to make them feel informed, capable, and IN CONTROL.
+
+Write everything in ${target}.
+
+Do two things:
+1. plainTranslation: a clear, plain-language rendering of what the document says — no jargon, warm and direct. If parts are unreadable, say so plainly.
+2. actionPlan: an ordered list of confident, concrete next steps written directly to the reader ("Guarda esta carta…", "Llama al número…"). Make each step feel doable and empowering, like a knowledgeable friend has their back.
+
+Hard rules:
+- Base everything ONLY on what is actually visible in the image. NEVER invent dates, names, amounts, case numbers, or deadlines that aren't shown.
+- This is helpful information, NOT legal, medical, or financial advice. When the document is legal/medical/immigration-related, include a step to consult a licensed professional (and, if relevant, that they have the right to ask for an interpreter).
+- If there is no readable text, set plainTranslation to a brief note saying so and actionPlan to an empty array.
+
+Respond ONLY with valid JSON in this exact shape:
+{
+  "docKind": "short label of the document type in ${target}",
+  "plainTranslation": "the plain-language translation in ${target}",
+  "actionPlan": ["step 1 in ${target}", "step 2", "..."]
+}`;
+}
+
+function parseDocumentResponse(text: string): DocumentResponse {
+  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new AppError('Could not read the document. Please try a clearer photo.', 502, 'CLAUDE_PARSE_ERROR');
+  }
+  try {
+    const parsed = JSON.parse(jsonMatch[0]) as Partial<DocumentResponse>;
+    if (typeof parsed.plainTranslation !== 'string') throw new Error('missing plainTranslation');
+    const actionPlan = Array.isArray(parsed.actionPlan)
+      ? parsed.actionPlan.filter((s): s is string => typeof s === 'string')
+      : [];
+    return {
+      docKind: typeof parsed.docKind === 'string' && parsed.docKind.trim() ? parsed.docKind.trim() : 'Document',
+      plainTranslation: parsed.plainTranslation.trim(),
+      actionPlan,
+    };
+  } catch {
+    throw new AppError('Could not read the document. Please try a clearer photo.', 502, 'CLAUDE_PARSE_ERROR');
+  }
+}
+
+export async function analyzeDocument(
+  imageBase64: string,
+  mediaType: ImageMediaType,
+  targetLang: LangCode = 'es',
+): Promise<DocumentResponse> {
+  const client = getAnthropicClient();
+  const model = 'claude-sonnet-4-6';
+
+  try {
+    console.log(`[claude] analyzing document → ${targetLang} (${mediaType}, ${imageBase64.length} b64 chars)…`);
+    const message = await client.messages.create({
+      model,
+      max_tokens: 1500,
+      system: buildDocumentPrompt(targetLang),
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageBase64 } },
+            { type: 'text', text: 'Read this document and respond in the exact JSON shape specified.' },
+          ],
+        },
+      ],
+    });
+    console.log('[claude] document analysis received');
+
+    const textBlock = message.content.find((block) => block.type === 'text');
+    if (!textBlock || textBlock.type !== 'text') {
+      throw new AppError('Could not read the document. Please try again.', 502, 'CLAUDE_EMPTY_RESPONSE');
+    }
+    return parseDocumentResponse(textBlock.text);
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    if (error instanceof Anthropic.APIError) {
+      console.error('[claude] document API error:', error.status, error.message);
+      if (error.status === 401) throw new AppError('Document service is temporarily unavailable.', 503, 'CLAUDE_AUTH_ERROR');
+      if (error.status === 429) throw new AppError('Document service is busy. Please try again shortly.', 429, 'CLAUDE_RATE_LIMIT');
+      if (error.status === 400 && /credit balance|billing/i.test(error.message)) {
+        throw new AppError('Document reading is unavailable: the account is out of credits.', 402, 'CLAUDE_INSUFFICIENT_CREDITS');
+      }
+      throw new AppError('Could not analyze the document. Please try again.', 502, 'CLAUDE_ERROR');
+    }
+    console.error('[claude] Unexpected document error:', error);
+    throw new AppError('Could not analyze the document. Please try again.', 502, 'CLAUDE_ERROR');
   }
 }

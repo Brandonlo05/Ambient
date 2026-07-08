@@ -22,6 +22,13 @@ export interface TranslationResponse {
   speech?: TranslationSpeech;
 }
 
+/** Document Advocate result (Claude vision reads an uploaded document image). */
+export interface DocumentResponse {
+  docKind: string;
+  plainTranslation: string;
+  actionPlan: string[];
+}
+
 export interface ApiErrorResponse {
   error: string;
   code?: string;

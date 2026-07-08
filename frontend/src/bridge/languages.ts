@@ -50,6 +50,12 @@ export interface PaneStrings {
   theySaid: string;
   flipAndPass: string;
   passHint: string;
+  /** Sync + handoff countdown. */
+  nowSpeaking: string;
+  guestLanguage: string;
+  preparingHandoff: string;
+  passNow: string;
+  wait: string;
 }
 
 export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
@@ -68,6 +74,11 @@ export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
     theySaid: 'They said',
     flipAndPass: 'Flip & pass phone',
     passHint: 'Hand the phone to the other person',
+    nowSpeaking: 'Now speaking',
+    guestLanguage: 'Guest language',
+    preparingHandoff: 'Preparing handoff… Pass the phone in',
+    passNow: 'Pass now',
+    wait: 'Wait',
   },
   es: {
     tapToSpeak: 'Toca para hablar',
@@ -84,5 +95,10 @@ export const PANE_STRINGS: Record<LangCode, PaneStrings> = {
     theySaid: 'Dijeron',
     flipAndPass: 'Voltear y pasar el teléfono',
     passHint: 'Entrega el teléfono a la otra persona',
+    nowSpeaking: 'Ahora habla',
+    guestLanguage: 'Idioma del invitado',
+    preparingHandoff: 'Preparando el cambio… Pasa el teléfono en',
+    passNow: 'Pasar ahora',
+    wait: 'Esperar',
   },
 };

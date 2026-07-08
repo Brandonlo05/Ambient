@@ -58,3 +58,20 @@ export const NATION_THEMES: NationTheme[] = [
 export function isNationId(value: string): value is NationId {
   return NATION_THEMES.some((n) => n.id === value);
 }
+
+/** Latin-American nations — gate the "Ambiente" brand localization on these. */
+const LATINO_NATIONS: ReadonlySet<NationId> = new Set<NationId>([
+  'mx',
+  'gt',
+  'sv',
+  'hn',
+  'cu',
+  'do',
+  'co',
+  've',
+  'pe',
+]);
+
+export function isLatinoNation(id: NationId): boolean {
+  return LATINO_NATIONS.has(id);
+}

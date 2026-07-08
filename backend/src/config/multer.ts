@@ -33,3 +33,21 @@ export const audioUpload = multer({
     }
   },
 });
+
+/** Document Advocate: a single image sent to Claude vision. 5 MB per-image cap. */
+export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+
+export const imageUpload = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 1,
+  },
+  fileFilter: (_req, file, cb) => {
+    if ((IMAGE_MIME_TYPES as readonly string[]).includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new AppError('Unsupported image format. Use JPEG, PNG, WEBP, or GIF.', 400, 'UNSUPPORTED_IMAGE'));
+    }
+  },
+});

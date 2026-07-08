@@ -5,12 +5,14 @@ import {
   MessagesSquare,
   Phone,
   PhoneCall,
+  ScanText,
   ShieldAlert,
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 import { I18nContext, t as translate, type Lang, type UIKey, useI18n } from './i18n';
 import { useNationalTheme } from './hooks/useNationalTheme';
+import { isLatinoNation } from './data/nationalThemes';
 import { NationalBlendLayer } from './components/NationalBlendLayer';
 import { OnboardingFlow, type UserPriority } from './components/OnboardingFlow';
 import { AmbientMark } from './components/AmbientMark';
@@ -23,6 +25,7 @@ import { ConversationBridge } from './components/ConversationBridge';
 import { AmbientDashboard } from './components/AmbientDashboard';
 import { DriveThruHUD } from './components/DriveThruHUD';
 import { AmbientTable } from './components/AmbientTable';
+import { DocumentScanner } from './components/DocumentScanner';
 
 /** Provides the active language + a bound `t()` to the whole tree. */
 function I18nProvider({ children }: { children: React.ReactNode }) {
@@ -108,6 +111,11 @@ function Screen({ initialPriority = null }: { initialPriority?: UserPriority | n
   const [protectEmergency, setProtectEmergency] = useState(false);
   const [driveThruOpen, setDriveThruOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  // "Ambient" → "Ambiente" only when the user picked a Latino nation (pride),
+  // independent of the UI language toggle.
+  const brand = isLatinoNation(nation.id) ? 'Ambiente' : 'Ambient';
 
   const openProtect = (emergency: boolean) => {
     setProtectEmergency(emergency);
@@ -133,7 +141,7 @@ function Screen({ initialPriority = null }: { initialPriority?: UserPriority | n
         <header className="pt-6">
           <div className="flex flex-col items-center gap-1.5">
             <AmbientMark size={44} className="drop-shadow-[0_0_18px_rgba(203,165,106,0.35)]" />
-            <span className="text-gold font-display text-2xl font-semibold tracking-tight">Ambient</span>
+            <span className="text-gold font-display text-2xl font-semibold tracking-tight">{brand}</span>
             <p className="text-sm text-ink-faint">{t('brandTagline')}</p>
           </div>
           <div className="mt-3 flex items-center justify-end gap-2">
@@ -161,6 +169,15 @@ function Screen({ initialPriority = null }: { initialPriority?: UserPriority | n
                 tone="siren"
                 pulse
                 onOpen={() => openProtect(true)}
+              />
+            </div>
+            <div className="mt-3">
+              <LauncherCard
+                icon={ScanText}
+                title={t('scanTitle')}
+                pitch={t('scanPitch')}
+                tone="siren"
+                onOpen={() => setScannerOpen(true)}
               />
             </div>
           </motion.section>
@@ -221,6 +238,7 @@ function Screen({ initialPriority = null }: { initialPriority?: UserPriority | n
       />
       <DriveThruHUD open={driveThruOpen} onClose={() => setDriveThruOpen(false)} />
       <AmbientTable open={tableOpen} onClose={() => setTableOpen(false)} />
+      <DocumentScanner open={scannerOpen} onClose={() => setScannerOpen(false)} />
     </div>
   );
 }

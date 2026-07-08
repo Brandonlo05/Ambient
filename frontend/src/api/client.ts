@@ -1,4 +1,4 @@
-import type { ApiErrorResponse, LangCode, TranslationResponse } from '../types/api.types';
+import type { ApiErrorResponse, DocumentResponse, LangCode, TranslationResponse } from '../types/api.types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -57,6 +57,27 @@ export async function translateAudio(
   }
 
   return response.json() as Promise<TranslationResponse>;
+}
+
+/** Send a document image to Claude vision; get a plain translation + action plan. */
+export async function analyzeDocument(
+  image: File,
+  targetLang: LangCode = 'es',
+): Promise<DocumentResponse> {
+  const formData = new FormData();
+  formData.append('image', image, image.name || 'document');
+  formData.append('targetLang', targetLang);
+
+  const response = await fetch(`${API_BASE}/api/document`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+
+  return response.json() as Promise<DocumentResponse>;
 }
 
 export async function checkHealth(): Promise<boolean> {

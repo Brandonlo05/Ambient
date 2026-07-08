@@ -47,6 +47,20 @@ export interface TranslationResponse {
   speech?: TranslationSpeech;
 }
 
+/**
+ * Document Advocate result. Claude reads an uploaded document image and returns
+ * a plain-language translation plus a confident, step-by-step action plan
+ * written directly to the user.
+ */
+export interface DocumentResponse {
+  /** Short label of what the document appears to be (e.g. "School notice"). */
+  docKind: string;
+  /** Plain-language translation of the document in the target language. */
+  plainTranslation: string;
+  /** Ordered, empowering next-step guidance for the user. */
+  actionPlan: string[];
+}
+
 export interface ApiErrorResponse {
   error: string;
   code?: string;
